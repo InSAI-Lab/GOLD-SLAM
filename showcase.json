@@ -1,0 +1,88 @@
+{
+  "scenes": [
+    {
+      "id": "christchurch03",
+      "label": "Oxford · ChristChurch03",
+      "sequence": "christchurch03",
+      "speed": 7,
+      "duration_s": 44.466667,
+      "frames": 1334,
+      "fps": 30,
+      "poster": "assets/showcase/christchurch03-poster.webp",
+      "mobile_poster": "assets/showcase/christchurch03-poster-mobile.webp",
+      "thumbnail": "assets/showcase/christchurch03-thumb.webp",
+      "video": "v2/reconstructions/christchurch03-desktop.2df8be6b6be9.mp4",
+      "mobile_video": "v2/reconstructions/christchurch03-mobile.a250a919f67d.mp4"
+    },
+    {
+      "id": "night_03",
+      "label": "WHOLE · night_03",
+      "sequence": "KC_main_road_UAV_Night_10",
+      "speed": 7,
+      "duration_s": 40.733333,
+      "frames": 1222,
+      "fps": 30,
+      "poster": "assets/showcase/night_03-poster.webp",
+      "mobile_poster": "assets/showcase/night_03-poster-mobile.webp",
+      "thumbnail": "assets/showcase/night_03-thumb.webp",
+      "video": "v2/reconstructions/night_03-desktop.c08faf415f2f.mp4",
+      "mobile_video": "v2/reconstructions/night_03-mobile.6a594e7d6db8.mp4"
+    },
+    {
+      "id": "motion_blur_03",
+      "label": "WHOLE · motion_blur_03",
+      "sequence": "Central_Building_HH_challenge_07",
+      "speed": 5,
+      "duration_s": 11.3,
+      "frames": 339,
+      "fps": 30,
+      "poster": "assets/showcase/motion_blur_03-poster.webp",
+      "mobile_poster": "assets/showcase/motion_blur_03-poster-mobile.webp",
+      "thumbnail": "assets/showcase/motion_blur_03-thumb.webp",
+      "video": "v2/reconstructions/motion_blur_03-desktop.bc59858e0766.mp4",
+      "mobile_video": "v2/reconstructions/motion_blur_03-mobile.06d7eaf52e2b.mp4"
+    },
+    {
+      "id": "garage_02",
+      "label": "WHOLE · garage_02",
+      "sequence": "KC_garage_HH_05",
+      "speed": 7,
+      "duration_s": 51.433333,
+      "frames": 1543,
+      "fps": 30,
+      "poster": "assets/showcase/garage_02-poster.webp",
+      "mobile_poster": "assets/showcase/garage_02-poster-mobile.webp",
+      "thumbnail": "assets/showcase/garage_02-thumb.webp",
+      "video": "v2/reconstructions/garage_02-desktop.239cebc92947.mp4",
+      "mobile_video": "v2/reconstructions/garage_02-mobile.3fbb26edd2aa.mp4"
+    },
+    {
+      "id": "indoor_02",
+      "label": "WHOLE · indoor_02",
+      "sequence": "Fulin_Building_HH_02",
+      "speed": 6,
+      "duration_s": 25.166667,
+      "frames": 755,
+      "fps": 30,
+      "poster": "assets/showcase/indoor_02-poster.webp",
+      "mobile_poster": "assets/showcase/indoor_02-poster-mobile.webp",
+      "thumbnail": "assets/showcase/indoor_02-thumb.webp",
+      "video": "v2/reconstructions/indoor_02-desktop.94c207cbbbee.mp4",
+      "mobile_video": "v2/reconstructions/indoor_02-mobile.ffcb114d29d0.mp4"
+    },
+    {
+      "id": "exp21",
+      "label": "Hilti · Exp21",
+      "sequence": "exp21",
+      "speed": 5,
+      "duration_s": 27.533333,
+      "frames": 826,
+      "fps": 30,
+      "poster": "assets/showcase/exp21-poster.webp",
+      "mobile_poster": "assets/showcase/exp21-poster-mobile.webp",
+      "thumbnail": "assets/showcase/exp21-thumb.webp",
+      "video": "v2/reconstructions/exp21-desktop.49d68c2f389e.mp4",
+      "mobile_video": "v2/reconstructions/exp21-mobile.a16fea486b14.mp4"
+    }
+  ]
+}

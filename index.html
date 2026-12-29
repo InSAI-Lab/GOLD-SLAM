@@ -1,0 +1,564 @@
+<!doctype html><html lang="en" data-theme="dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="./">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#101214"><meta name="darkreader-lock"><link rel="canonical" href="https://gold-slam.insailab.org/">
+<title>GOLD-SLAM · InSAI Lab</title><meta name="description" content="GOLD-SLAM fuses panoramic vision, LiDAR and inertial sensing for Gaussian mapping. Explore the system, reconstruction benchmarks and the WHOLE dataset.">
+<link rel="icon" href="assets/gold-slam-mark.svg" type="image/svg+xml"><link rel="preload" href="assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="v2/campus-poster-cut-dc58e61076cba2b1.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="v2/interface.css?v=inline-dataset-1"><link rel="stylesheet" href="v2/project.css?v=method-order-1">
+<link rel="stylesheet" href="v2/workflow.css?v=playback-1"><script defer src="v2/workflow.js?v=buffered-4"></script>
+<script defer src="v2/interface.js?v=method-order-1"></script><script defer src="v2/research.js?v=map-fragments-2"></script><script defer src="v2/project.js?v=playback-1"></script><script defer src="assets/project.js?v=paper-figures-1"></script><script type="module" src="assets/showcase.js?v=native-gallery-2"></script><script type="module" src="assets/site.js?v=contact-section"></script>
+<link rel="stylesheet" href="assets/motion.css?v=drag-guide-3">
+<link rel="stylesheet" href="v2/whole/atlas.css?v=inline-catalogue-1">
+<script type="module" src="v2/whole/catalogue.js?v=inline-catalogue-1"></script>
+</head><body data-base="./" class="project-page"><a class="skip" href="#main">Skip to content</a>
+<header class="mast"><span class="scroll-progress" aria-hidden="true"></span><div class="shell mast-inner">
+<a class="brand" href="./" aria-label="GOLD-SLAM home"><img class="brand-mark" src="assets/gold-slam-mark.svg" width="33" height="33" alt="">GOLD-SLAM</a>
+<nav class="nav-links" id="site-menu" aria-label="Sections"><a href="#film">Film</a><a href="#method">Method</a><a href="#reconstructions">Reconstructions</a><a href="#results">Results</a></nav><div class="utilities">
+<a class="mast-dataset" href="#whole-dataset">WHOLE dataset <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
+<button type="button" class="menu-toggle icon-button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-menu"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button></div></div></header><main id="main"><section class="hero" id="overview" aria-labelledby="title">
+<div class="hero-art" aria-hidden="true"><img class="hero-poster" width="576" height="576" fetchpriority="high" src="v2/campus-poster-cut-dc58e61076cba2b1.webp" alt=""><video id="hero-video" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-desktop="v2/campus-loop-cut-3b51f5f65db2ee32.mp4" data-mobile="v2/campus-loop-mobile-cut-ad3809a8cbf13368.mp4"></video></div>
+<div class="hero-atmosphere" aria-hidden="true"></div><div class="survey-grid" aria-hidden="true"></div><div class="hero-optics" id="observation-field" aria-hidden="true"></div>
+<div class="shell hero-content"><div class="hero-intro"><a class="lab-credit" href="https://insailab.org/"><span class="lab-glyph" aria-hidden="true"><img src="assets/institutions/insai.svg" width="50" height="50" alt=""></span>InSAI Lab <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8.5 6H18v9.5"/></svg></a>
+<h1 id="title"><img class="title-mark" src="assets/gold-slam-mark.svg" width="100" height="100" alt=""><span class="title-type"><span class="spectrum-word">GOLD</span><span class="silver-ink">-SLAM</span></span></h1>
+<p class="full-title"><span class="title-reserve">Gaussian-splatting Omnidirectional <span class="title-end">LiDAR-Depth SLAM</span></span><span aria-hidden="true" class="typing"></span></p></div><section aria-labelledby="authors-title" class="credits" id="authors"><div class="shell">
+<div class="authors-row"><h2 class="sr-only" id="authors-title">Authors</h2><div><ul class="byline-names" role="list">
+<li>Weicong Zhang<sup>1,2</sup></li>
+<li>Yuan Huang<sup>1</sup></li>
+<li>Yu Zheng<sup>1</sup></li>
+<li>Lin Chenxiao<sup>1</sup></li>
+<li>Yingying Li<sup>2</sup></li>
+<li>Lilong Fan<sup>3</sup></li>
+<li aria-describedby="corresponding-authors">Liangdong Zhuang<sup>2<span aria-hidden="true">†</span></sup></li>
+<li>Yufan Chen<sup>4,5</sup></li>
+<li>Ruiping Liu<sup>4</sup></li>
+<li>Junwei Zheng<sup>4</sup></li>
+<li aria-describedby="corresponding-authors">Jiaming Zhang<sup>1<span aria-hidden="true">†</span></sup></li>
+</ul><p class="byline-note" id="corresponding-authors"><span aria-hidden="true">†</span> Corresponding authors</p></div></div>
+<ol aria-label="Author affiliations" class="affiliations" role="list">
+<li><span class="aff-symbol"><img alt="" class="institution-mark" height="215" src="assets/institutions/hunan.svg?v=brand-colors" width="224"/></span><span><sup>1</sup> Hunan University</span></li>
+<li><span class="aff-symbol"><img alt="" class="institution-mark" height="224" src="assets/institutions/tsinghua.svg?v=brand-colors" width="224"/></span><span><sup>2</sup> Tsinghua University</span></li>
+<li><span class="aff-symbol"><img alt="" class="institution-mark" height="186" src="assets/institutions/crcc.svg?v=brand-colors" width="272"/></span><span><sup>3</sup> China Railway Construction Bridge Engineering Bureau Group Co., Ltd.</span></li>
+<li><span class="aff-symbol"><img alt="" class="institution-mark" height="119" src="assets/institutions/kit.svg?v=brand-colors" width="262"/></span><span><sup>4</sup> Karlsruhe Institute of Technology</span></li>
+<li><span class="aff-symbol"><img alt="" class="institution-mark" height="378" src="assets/institutions/oxford.svg" width="378"/></span><span><sup>5</sup> University of Oxford</span></li>
+</ol>
+
+</div></section>
+<div class="hero-dock"><div class="hero-actions"><a class="action action-accent" data-open-film="" href="#film"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"></path></svg>Watch film</a><a class="action action-glass" href="#reconstructions">Reconstructions <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="M5 12h13m-5-5 5 5-5 5"></path></svg></a></div><div aria-label="Project resources" class="hero-resources" role="group"><a class="resource-chip" data-config-href="dataset_hub_url" href="https://huggingface.co/datasets/InSAI-Lab/WHOLE">
+<img alt="" height="21" src="assets/hugging-face.svg" width="21"/>
+              Dataset
+            </a>
+<div class="pending-resources">
+<a aria-describedby="release-status" aria-disabled="true" class="resource-chip" data-release-href="paper_url" role="link">
+<svg aria-hidden="true" fill="none" focusable="false" height="17" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" viewBox="0 0 16 16" width="17">
+<path d="M9.5 1.25h-6c-.69 0-1.25.56-1.25 1.25v11c0 .69.56 1.25 1.25 1.25h9c.69 0 1.25-.56 1.25-1.25v-8z"></path>
+<path d="M9.5 1.25V5.5h4.25M5 8.5h6M5 11.25h4.5"></path>
+</svg>
+              Paper
+            </a>
+<a aria-describedby="release-status" aria-disabled="true" class="resource-chip" data-release-href="github_url" role="link">
+<svg aria-hidden="true" class="github-mark" fill="currentColor" focusable="false" height="16" viewBox="0 0 98 96" width="16">
+<path d="M41.4395 69.3848C28.8066 67.8535 19.9062 58.7617 19.9062 46.9902C19.9062 42.2051 21.6289 37.0371 24.5 33.5918C23.2559 30.4336 23.4473 23.7344 24.8828 20.959C28.7109 20.4805 33.8789 22.4902 36.9414 25.2656C40.5781 24.1172 44.4062 23.543 49.0957 23.543C53.7852 23.543 57.6133 24.1172 61.0586 25.1699C64.0254 22.4902 69.2891 20.4805 73.1172 20.959C74.457 23.543 74.6484 30.2422 73.4043 33.4961C76.4668 37.1328 78.0937 42.0137 78.0937 46.9902C78.0937 58.7617 69.1934 67.6621 56.3691 69.2891C59.623 71.3945 61.8242 75.9883 61.8242 81.252L61.8242 91.2051C61.8242 94.0762 64.2168 95.7031 67.0879 94.5547C84.4102 87.9512 98 70.6289 98 49.1914C98 22.1074 75.9883 6.69539e-07 48.9043 4.309e-07C21.8203 1.92261e-07 -1.9479e-07 22.1074 -4.3343e-07 49.1914C-6.20631e-07 70.4375 13.4941 88.0469 31.6777 94.6504C34.2617 95.6074 36.75 93.8848 36.75 91.3008L36.75 83.6445C35.4102 84.2188 33.6875 84.6016 32.1562 84.6016C25.8398 84.6016 22.1074 81.1563 19.4277 74.7441C18.375 72.1602 17.2266 70.6289 15.0254 70.3418C13.877 70.2461 13.4941 69.7676 13.4941 69.1934C13.4941 68.0449 15.4082 67.1836 17.3223 67.1836C20.0977 67.1836 22.4902 68.9063 24.9785 72.4473C26.8926 75.2227 28.9023 76.4668 31.2949 76.4668C33.6875 76.4668 35.2187 75.6055 37.4199 73.4043C39.0469 71.7773 40.291 70.3418 41.4395 69.3848Z"></path>
+</svg>
+              Code
+            </a>
+<span id="release-status">Coming soon</span>
+</div>
+</div></div></div>
+<div class="hero-foot shell"><div class="hero-controls" hidden=""><button aria-label="Pause background film" class="reel-toggle" title="Pause background film" type="button"><span class="reel-pause"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="M9 5v14m6-14v14" stroke-width="3"></path></svg></span><span class="reel-play"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"></path></svg></span></button></div></div></section><section id="film" class="band film-band" aria-labelledby="film-title"><div class="shell">
+<header class="section-head" data-enter>
+  <h2 id="film-title">Project <span class="spectrum-word">film</span></h2>
+  <p class="film-intro">GOLD-SLAM combines panoramic images, LiDAR scans and inertial measurements to estimate sensor motion and reconstruct surfaces beyond LiDAR coverage. To enable broader evaluation, we collect a new dataset, <strong>WHOLE</strong>, using a UAV platform across <span class="term"><b>W</b>eak-geometry</span>, <span class="term"><b>H</b>igh-dynamic</span>, <span class="term"><b>O</b>mnidirectional</span>, <span class="term"><b>L</b>ow-light</span>, and <span class="term"><b>E</b>asy</span> scenarios.</p>
+</header>
+<div class="theater" data-enter><div class="media-frame cinema-player" data-light=""><video aria-label="GOLD-SLAM project film" controls="" id="project-film" playsinline="" poster="assets/film-preview.webp?v=whole-outdoor05-uav" preload="none" src="assets/project-film.mp4?v=858fc75b8974">
+<track kind="captions" label="English" src="assets/project-film.vtt" srclang="en"/><a href="assets/project-film.mp4?v=858fc75b8974">Open the project film</a></video>
+<button aria-label="Play the GOLD-SLAM project film" class="film-play" hidden="" type="button"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"></path></svg></button></div><div aria-label="Film chapters" class="chapters" hidden=""><button data-chapter="0" type="button"><time>00:00</time><span>Beyond LiDAR coverage</span><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"></path></svg></button><button data-chapter="22.3" type="button"><time>00:22</time><span>Map extension and pruning</span><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"></path></svg></button><button data-chapter="44.433" type="button"><time>00:44</time><span>Panoramic odometry</span><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"></path></svg></button><button data-chapter="121.533" type="button"><time>02:01</time><span>Reconstruction results</span><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"></path></svg></button></div></div></div></section><section aria-labelledby="method-title" class="band method-band" id="method"><div class="shell">
+<div class="section-head" data-enter=""><h2 id="method-title">System <span class="spectrum-word">architecture</span></h2></div>
+<figure class="diagram media-frame" data-enter="" data-light=""><a aria-label="Enlarge the system architecture diagram" class="diagram-link" data-zoom="" href="assets/figures/fig2-overview.pdf"><img alt="LiDAR, IMU and panoramic camera measurements feed the odometry module. Estimated poses, images and fused depth guide Gaussian initialization, optimization and pruning." height="851" loading="lazy" src="assets/architecture.webp" width="2460"/><span class="enlarge"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="M9 4H4v5m16 6v5h-5m5-11V4h-5M4 15v5h5"></path></svg></span></a></figure>
+<section class="flow" id="workflow" aria-labelledby="flow-title" data-enter>
+  <header class="flow-heading">
+    <h3 id="flow-title">From sensors to <span class="spectrum-word">Gaussians</span></h3>
+  </header>
+  <div class="flow-steps" aria-label="Replay stages" role="group" hidden>
+    <button type="button" data-start="0"   data-stamp="Propagated" class="flow-imu"><span class="flow-check" aria-hidden="true"></span>IMU propagation</button>
+    <button type="button" data-start="5.4" data-stamp="Registered" class="flow-lidar"><span class="flow-check" aria-hidden="true"></span>LiDAR registration</button>
+    <button type="button" data-start="12.4" data-stamp="Tracked" class="flow-visual"><span class="flow-check" aria-hidden="true"></span>Panoramic update</button>
+    <button type="button" data-start="19" data-stamp="Mapped" class="flow-map"><span class="flow-check" aria-hidden="true"></span>Gaussian mapping</button>
+  </div>
+  <div class="flow-body">
+    <div class="flow-player">
+      <div class="flow-screen">
+        <video id="flow-video" preload="none" muted playsinline controls width="1088" height="672" aria-label="Synchronized sensors and Gaussian reconstruction on night_03" poster="v2/workflow-poster.webp?v=orbit-2">
+          <source media="(max-width: 760px)" src="v2/workflow-mobile.mp4?v=buffered-3" type="video/mp4">
+          <source src="v2/workflow.mp4?v=buffered-3" type="video/mp4">
+          <a href="v2/workflow.mp4">Open the sensor replay</a></video>
+        <span class="flow-stamp" aria-hidden="true" hidden></span>
+      </div>
+      <div class="flow-controls" hidden>
+        <button class="flow-play" type="button" aria-label="Play sensor replay" title="Play sensor replay"><span aria-hidden="true">▶</span></button>
+        <input class="flow-seek" type="range" aria-label="Sensor replay position" min="0" max="26" step=".04" value="0">
+        <span class="flow-clock" aria-hidden="true">0:00 / 0:26</span>
+        <button class="flow-replay" type="button" aria-label="Replay from the beginning" title="Replay from the beginning">↺</button>
+      </div>
+    </div>
+    <div class="flow-readout">
+      <article class="flow-imu">
+        <h4>Predict the sensor state</h4>
+        <p data-at="0"><b>Gyroscope</b> The angular velocity predicts how the rig turns between updates.</p>
+        <p data-at="1.2"><b>Accelerometer</b> The filter accounts for bias and gravity to propagate velocity and position.</p>
+        <p data-at="2.8"><b>Inertial prior</b> Integrating the 200 Hz measurements gives each new scan an initial pose.</p>
+      </article>
+      <article class="flow-lidar">
+        <h4>Register the LiDAR scan</h4>
+        <p data-at="0"><b>Deskew</b> The inertial prediction compensates for motion during the scan.</p>
+        <p data-at="1.4"><b>Point to plane</b> Distances from returns to local map planes constrain the pose update.</p>
+        <p data-at="3.0"><b>Adaptive voxel size</b> The frontend compares 0.5, 1 and 2 m voxel maps using held-out point-to-plane errors.</p>
+      </article>
+      <article class="flow-visual">
+        <h4>Update the pose in the panorama</h4>
+        <p data-at="0"><b>Direct alignment</b> PBU accounts for brightness changes shared by pixels in a LiDAR-supported image patch.</p>
+        <p data-at="1.6"><b>Optical flow</b> Forward–backward flow rejects inconsistent corner matches outside LiDAR coverage.</p>
+        <p data-at="3.2"><b>Spherical bearings</b> With enough parallax, triangulated tracks provide an additional pose constraint.</p>
+      </article>
+      <article class="flow-map">
+        <h4>Build the Gaussian map</h4>
+        <p data-at="0"><b>Initialize</b> Keyframes combine measured LiDAR depth with scale-aligned panoramic depth to place Gaussians.</p>
+        <p data-at="1.5"><b>Extend and prune</b> DAEP adds newly observed surfaces and removes Gaussians that conflict with observed depth.</p>
+        <p data-at="3.1"><b>Render</b> Gaussians are sorted by radial depth and composited front to back to render panoramic color and depth.</p>
+      </article>
+    </div>
+  </div>
+</section>
+</div></section>
+<section aria-labelledby="gallery-title" class="band gallery-band" id="reconstructions"><div class="shell">
+<div class="section-head" data-enter=""><h2 id="gallery-title">Reconstructions</h2></div>
+<div class="gallery-frame" data-enter="" data-light=""><div class="showcase" data-state="paused">
+<div class="viewer">
+<figure aria-label="Selected reconstruction" id="scene-panel" role="tabpanel" tabindex="0">
+<video id="scene-video" width="960" height="480" muted loop playsinline preload="none" poster="assets/showcase/christchurch03-poster.webp" aria-label="Oxford ChristChurch03 reconstruction with a forward-view inset."></video>
+</figure>
+<div class="viewer-caption"><span id="scene-label">Oxford · ChristChurch03</span>
+<div class="viewer-controls">
+<span hidden="" id="scene-speed" title="Playback speed relative to the original recording"></span>
+<button class="playback" disabled="" id="animation-toggle" type="button"><span aria-hidden="true" class="pause-symbol">Ⅱ</span><span class="toggle-label">Pause</span></button>
+</div>
+</div>
+</div>
+<div aria-label="Reconstruction sequences" class="scene-tabs" id="scene-tabs" role="tablist"></div>
+<span aria-live="polite" class="sr-only" id="showcase-status" role="status"></span>
+<noscript><p>Enable JavaScript to switch scenes or <a href="v2/reconstructions/christchurch03-desktop.2df8be6b6be9.mp4">view the Oxford animation</a>.</p></noscript>
+</div></div></div></section>
+<section id="method-details" aria-label="Method details" data-nav-section="method" class="band method-band"><div class="shell">
+<div class="method-layout">
+<div class="method-copy pipeline" data-enter>
+  <div class="pipeline-tabs" role="tablist" aria-label="Stages of GOLD-SLAM" hidden>
+    <button type="button" role="tab" id="tab-odometry" aria-controls="stage-odometry">Odometry</button>
+    <button type="button" role="tab" id="tab-initialization" aria-controls="stage-initialization">Initialization</button>
+    <button type="button" role="tab" id="tab-daep" aria-controls="stage-daep">DAEP</button>
+  </div>
+  <article class="pipeline-panel" id="stage-odometry">
+    <h3>Tracking in the panorama</h3>
+    <p class="pipeline-signal">Optical flow → Spherical triangulation</p>
+    <dl><dt>Outside LiDAR coverage</dt><dd>GOLD-SLAM tracks corners with optical flow and triangulates them across views to constrain the sensor pose.</dd>
+    <dt>Within LiDAR coverage</dt><dd>Patch Brightness Uncertainty (PBU) accounts for gain and offset changes shared by pixels in a patch during direct image alignment.</dd></dl>
+  </article>
+  <article class="pipeline-panel" id="stage-initialization">
+    <h3>Depth beyond LiDAR coverage</h3>
+    <p class="pipeline-signal">Panoramic depth → Gaussian centers</p>
+    <dl><dt>Align the depth prediction</dt><dd>For each mapping keyframe, GOLD-SLAM scales the predicted panoramic depth by the median ratio of LiDAR depth to predicted depth where both are valid.</dd>
+    <dt>Initialize the map</dt><dd>LiDAR points initialize Gaussians directly. Outside LiDAR coverage, the system filters for depth continuity and back-projects the nearest valid pixel in each patch.</dd></dl>
+  </article>
+  <article class="pipeline-panel" id="stage-daep">
+    <h3>Depth-aware map extension and pruning</h3>
+    <p class="pipeline-signal">Depth discrepancy → Map update</p>
+    <dl><dt>Extend</dt><dd>DAEP adds Gaussians in regions of low opacity. When an observed surface lies closer than the map predicts, it inserts larger, more opaque Gaussians and weights their updates by the depth discrepancy.</dd>
+    <dt>Prune</dt><dd>DAEP removes opaque Gaussians in front of an observed surface when nearby depth measurements confirm the mismatch.</dd></dl>
+  </article>
+</div><div class="experiment method-evidence" data-enter>
+  <figure data-evidence="stage-odometry" class="coverage-figure">
+    <div class="coverage-head"><span class="coverage-key lidar-key">LiDAR returns</span></div>
+    <img src="v2/outdoor-05-lidar.webp" alt="Cyan LiDAR returns projected onto the central band of a campus panorama." width="1056" height="522" loading="lazy" decoding="async">
+    <figcaption>The panorama also captures the pavement below the scan and the treetops above it. Visual features in those regions can contribute to tracking.</figcaption>
+  </figure>
+  <figure data-evidence="stage-initialization" class="coverage-figure">
+    <div class="coverage-head"><span class="coverage-key lidar-key">LiDAR</span><span class="coverage-key depth-key">Aligned depth</span></div>
+    <img src="v2/outdoor-05-aligned.webp" alt="Cyan measured points and amber aligned depth samples projected onto the full campus panorama." width="1056" height="522" loading="lazy" decoding="async">
+    <figcaption>Aligned panoramic depth supplies samples on the pavement and building façade beyond the measured LiDAR returns.</figcaption>
+  </figure>
+  <figure data-evidence="stage-daep" class="experiment-figure">
+<div class="compare-labels"><span>Without DAEP</span><span>With DAEP</span></div>
+<div class="comparison" id="comparison">
+<img alt="Exp21 rear facade with DAEP, showing the columns and roofline." height="340" loading="lazy" src="assets/exp21-with-daep.webp" width="534"/>
+<img alt="Exp21 rear facade without DAEP, showing fewer initial Gaussian centers on the structure." class="compare-before" height="340" loading="lazy" src="assets/exp21-without-daep.webp" width="534"/>
+<span aria-hidden="true" class="compare-line"><span>‹ ›</span></span>
+<input aria-describedby="comparison-caption" aria-label="Compare the rear facade without and with DAEP" aria-valuetext="50% without DAEP" class="compare-range" id="comparison-range" max="100" min="0" type="range" value="50"/>
+</div>
+<figcaption id="comparison-caption"><span>Red points mark the initial centers of Gaussians added over five neighboring keyframes.</span></figcaption>
+</figure></div></div>
+</div></section><section aria-labelledby="results-title" class="band results-band" id="results"><div class="shell"><div class="section-head" data-enter=""><h2 id="results-title">Reconstruction <span class="spectrum-word">benchmarks</span></h2></div>
+<p class="benchmark-protocol" id="benchmark-protocol">We compare four methods on 37 sequences from five datasets using the same 512 × 384 front views (97° horizontal field of view). Depth-L1 is the mean absolute error in radial depth against LiDAR observations.</p>
+<section class="depth-chart" id="depth-chart" aria-labelledby="depth-title" hidden data-enter>
+  <div class="depth-heading"><div><p class="depth-metric">Depth-L1 <span>/</span> meters</p><h3 id="depth-title">Mean radial depth error</h3></div>
+    <span class="depth-direction"><span aria-hidden="true">↓</span> Lower is better</span>
+  </div>
+  <div class="depth-scopes" role="group" aria-label="Depth comparison dataset"></div>
+  <div class="depth-plot"><div class="depth-axis" aria-hidden="true"></div><div class="depth-rows" role="group" aria-label="Mean Depth-L1 by method"></div></div>
+  <p class="depth-range" aria-live="polite"></p>
+</section>
+<div class="results-panel" data-enter="" data-light=""><div class="bench-tools"><div class="bench-filters">
+<label class="filter-label" hidden="">Dataset <select id="bench-filter"><option value="">All datasets</option><option>Hilti-Oxford 2022</option><option>M3DGR</option><option>M2DGR</option><option>Oxford Spires</option><option>WHOLE</option></select></label>
+<label class="filter-label" hidden="">Metric <select id="metric-filter"><option value="all">All metrics</option><option value="0">PSNR</option><option value="1">SSIM</option><option value="2">LPIPS</option><option value="3">Depth-L1</option></select></label></div>
+<p class="benchmark-key" id="benchmark-key"><strong>Best</strong> <u>Second best</u> <span>OOM = out of GPU memory</span></p></div><span aria-live="polite" class="sr-only" id="table-status"></span>
+<div aria-labelledby="results-title" class="benchmark-scroll" role="region" tabindex="0">
+<table aria-describedby="benchmark-protocol benchmark-key" aria-label="Per-sequence novel-view rendering and depth accuracy" class="benchmark-table">
+<colgroup><col class="sequence-col"/></colgroup>
+<colgroup><col span="3"/><col class="depth-col"/></colgroup>
+<colgroup><col span="3"/><col class="depth-col"/></colgroup>
+<colgroup><col span="3"/><col class="depth-col"/></colgroup>
+<colgroup><col span="3"/><col class="depth-col"/></colgroup>
+<thead>
+<tr>
+<th class="sequence-head" rowspan="2" scope="col">Sequence <small>(images)</small></th>
+<th colspan="4" scope="colgroup">Gaussian-LIC2</th>
+<th colspan="4" scope="colgroup">ODGS-SLAM</th>
+<th colspan="4" scope="colgroup">PanoGS-SLAM</th>
+<th colspan="4" scope="colgroup">GOLD-SLAM</th>
+</tr>
+<tr>
+<th aria-label="PSNR in decibels, higher is better" class="method-start" scope="col">PSNR<small>dB ↑</small></th><th aria-label="SSIM, higher is better" scope="col">SSIM<small>↑</small></th><th aria-label="LPIPS, lower is better" scope="col">LPIPS<small>↓</small></th><th aria-label="Depth-L1 in meters, lower is better" scope="col">Depth-L1<small>m ↓</small></th>
+<th aria-label="PSNR in decibels, higher is better" class="method-start" scope="col">PSNR<small>dB ↑</small></th><th aria-label="SSIM, higher is better" scope="col">SSIM<small>↑</small></th><th aria-label="LPIPS, lower is better" scope="col">LPIPS<small>↓</small></th><th aria-label="Depth-L1 in meters, lower is better" scope="col">Depth-L1<small>m ↓</small></th>
+<th aria-label="PSNR in decibels, higher is better" class="method-start" scope="col">PSNR<small>dB ↑</small></th><th aria-label="SSIM, higher is better" scope="col">SSIM<small>↑</small></th><th aria-label="LPIPS, lower is better" scope="col">LPIPS<small>↓</small></th><th aria-label="Depth-L1 in meters, lower is better" scope="col">Depth-L1<small>m ↓</small></th>
+<th aria-label="PSNR in decibels, higher is better" class="method-start" scope="col">PSNR<small>dB ↑</small></th><th aria-label="SSIM, higher is better" scope="col">SSIM<small>↑</small></th><th aria-label="LPIPS, lower is better" scope="col">LPIPS<small>↓</small></th><th aria-label="Depth-L1 in meters, lower is better" scope="col">Depth-L1<small>m ↓</small></th>
+</tr>
+</thead>
+<tbody>
+<tr class="dataset-band"><th colspan="17" scope="rowgroup"><span>Hilti-Oxford 2022</span></th></tr>
+<tr>
+<th scope="row">Exp04 <small>(1,257)</small></th>
+<td class="method-start"><strong>26.39</strong></td><td><u>0.895</u></td><td><u>0.320</u></td><td><u>1.997</u></td>
+<td class="method-start">15.80</td><td>0.552</td><td>0.582</td><td>4.542</td>
+<td class="method-start">19.51</td><td>0.800</td><td>0.571</td><td>5.462</td>
+<td class="method-start"><u>26.36</u></td><td><strong>0.902</strong></td><td><strong>0.283</strong></td><td><strong>1.873</strong></td>
+</tr>
+<tr>
+<th scope="row">Exp14 <small>(740)</small></th>
+<td class="method-start"><u>27.78</u></td><td><u>0.905</u></td><td><u>0.199</u></td><td><u>0.426</u></td>
+<td class="method-start">14.54</td><td>0.619</td><td>0.615</td><td>2.278</td>
+<td class="method-start">19.45</td><td>0.820</td><td>0.539</td><td>2.501</td>
+<td class="method-start"><strong>29.14</strong></td><td><strong>0.938</strong></td><td><strong>0.147</strong></td><td><strong>0.267</strong></td>
+</tr>
+<tr>
+<th scope="row">Exp18 <small>(1,093)</small></th>
+<td class="method-start"><u>23.61</u></td><td><u>0.856</u></td><td><u>0.258</u></td><td><u>0.669</u></td>
+<td class="method-start">13.49</td><td>0.438</td><td>0.590</td><td>2.149</td>
+<td class="method-start">17.18</td><td>0.705</td><td>0.538</td><td>2.691</td>
+<td class="method-start"><strong>25.42</strong></td><td><strong>0.888</strong></td><td><strong>0.189</strong></td><td><strong>0.450</strong></td>
+</tr>
+<tr>
+<th scope="row">Exp21 <small>(1,527)</small></th>
+<td class="method-start"><u>27.46</u></td><td><u>0.922</u></td><td><u>0.165</u></td><td><u>1.114</u></td>
+<td class="method-start">11.71</td><td>0.365</td><td>0.652</td><td>9.643</td>
+<td class="method-start">20.33</td><td>0.779</td><td>0.462</td><td>11.396</td>
+<td class="method-start"><strong>27.59</strong></td><td><strong>0.935</strong></td><td><strong>0.124</strong></td><td><strong>0.887</strong></td>
+</tr>
+</tbody>
+<tbody>
+<tr class="dataset-band"><th colspan="17" scope="rowgroup"><span>M3DGR</span></th></tr>
+<tr>
+<th scope="row">Grass01 <small>(4,318)</small></th>
+<td class="method-start"><u>20.22</u></td><td><u>0.555</u></td><td><u>0.419</u></td><td><u>6.199</u></td>
+<td class="method-start">15.28</td><td>0.479</td><td>0.430</td><td>12.338</td>
+<td class="method-start"><strong>20.62</strong></td><td><strong>0.562</strong></td><td>0.515</td><td>11.576</td>
+<td class="method-start">19.51</td><td>0.531</td><td><strong>0.417</strong></td><td><strong>5.992</strong></td>
+</tr>
+<tr>
+<th scope="row">Grass02 <small>(2,594)</small></th>
+<td class="method-start"><u>19.59</u></td><td><u>0.524</u></td><td><u>0.433</u></td><td><u>7.738</u></td>
+<td class="method-start">19.37</td><td>0.507</td><td><strong>0.378</strong></td><td>11.771</td>
+<td class="method-start"><strong>22.87</strong></td><td><strong>0.626</strong></td><td>0.436</td><td>11.312</td>
+<td class="method-start">18.92</td><td>0.509</td><td>0.440</td><td><strong>6.980</strong></td>
+</tr>
+<tr>
+<th scope="row">Varying-illu05 <small>(4,000)</small></th>
+<td class="method-start"><strong>28.89</strong></td><td><u>0.889</u></td><td><strong>0.269</strong></td><td><u>1.594</u></td>
+<td class="method-start">23.53</td><td>0.683</td><td>0.319</td><td>3.447</td>
+<td class="method-start">25.38</td><td>0.866</td><td>0.424</td><td>7.513</td>
+<td class="method-start"><u>28.49</u></td><td><strong>0.891</strong></td><td><u>0.275</u></td><td><strong>0.819</strong></td>
+</tr>
+<tr>
+<th scope="row">Corridor01 <small>(6,058)</small></th>
+<td class="method-start"><u>23.06</u></td><td><u>0.835</u></td><td><u>0.261</u></td><td><u>1.435</u></td>
+<td class="method-start">21.19</td><td>0.708</td><td>0.353</td><td>1.525</td>
+<td class="method-start">21.04</td><td>0.791</td><td>0.421</td><td>3.568</td>
+<td class="method-start"><strong>25.14</strong></td><td><strong>0.861</strong></td><td><strong>0.209</strong></td><td><strong>1.236</strong></td>
+</tr>
+<tr>
+<th scope="row">Corridor02 <small>(4,400)</small></th>
+<td class="method-start"><u>22.06</u></td><td><u>0.827</u></td><td><u>0.279</u></td><td><u>1.470</u></td>
+<td class="method-start">20.41</td><td>0.726</td><td>0.338</td><td>1.579</td>
+<td class="method-start">21.98</td><td>0.813</td><td>0.395</td><td>4.042</td>
+<td class="method-start"><strong>24.87</strong></td><td><strong>0.861</strong></td><td><strong>0.210</strong></td><td><strong>1.206</strong></td>
+</tr>
+</tbody>
+<tbody>
+<tr class="dataset-band"><th colspan="17" scope="rowgroup"><span>M2DGR</span></th></tr>
+<tr>
+<th scope="row">room_01 <small>(724)</small></th>
+<td class="method-start"><strong>19.81</strong></td><td><strong>0.639</strong></td><td><strong>0.283</strong></td><td><u>0.507</u></td>
+<td class="method-start">13.89</td><td>0.304</td><td>0.557</td><td>1.285</td>
+<td class="method-start">16.67</td><td>0.489</td><td>0.470</td><td>1.517</td>
+<td class="method-start"><u>16.77</u></td><td><u>0.504</u></td><td><u>0.464</u></td><td><strong>0.433</strong></td>
+</tr>
+<tr>
+<th scope="row">door_02 <small>(1,256)</small></th>
+<td class="method-start"><u>19.38</u></td><td><u>0.715</u></td><td><u>0.353</u></td><td><u>1.334</u></td>
+<td class="method-start">14.04</td><td>0.426</td><td>0.521</td><td>4.574</td>
+<td class="method-start">15.94</td><td>0.586</td><td>0.540</td><td>9.879</td>
+<td class="method-start"><strong>20.52</strong></td><td><strong>0.759</strong></td><td><strong>0.275</strong></td><td><strong>1.035</strong></td>
+</tr>
+<tr>
+<th scope="row">hall_02 <small>(1,279)</small></th>
+<td class="method-start"><strong>17.39</strong></td><td><strong>0.676</strong></td><td><strong>0.348</strong></td><td><u>1.495</u></td>
+<td class="method-start">11.69</td><td>0.366</td><td>0.631</td><td>5.346</td>
+<td class="method-start">14.69</td><td>0.582</td><td>0.498</td><td>10.229</td>
+<td class="method-start"><u>16.56</u></td><td><u>0.661</u></td><td><u>0.367</u></td><td><strong>1.058</strong></td>
+</tr>
+<tr>
+<th scope="row">gate_03 <small>(2,771)</small></th>
+<td class="method-start"><u>19.19</u></td><td><u>0.703</u></td><td><u>0.385</u></td><td><u>4.896</u></td>
+<td class="method-start oom" colspan="4">OOM</td>
+<td class="method-start">16.50</td><td>0.621</td><td>0.528</td><td>25.011</td>
+<td class="method-start"><strong>21.02</strong></td><td><strong>0.755</strong></td><td><strong>0.283</strong></td><td><strong>4.088</strong></td>
+</tr>
+</tbody>
+<tbody>
+<tr class="dataset-band"><th colspan="17" scope="rowgroup"><span>Oxford Spires</span></th></tr>
+<tr>
+<th scope="row">Keble03 <small>(5,601)</small></th>
+<td class="method-start"><u>25.59</u></td><td><u>0.832</u></td><td><u>0.265</u></td><td><u>1.249</u></td>
+<td class="method-start oom" colspan="4">OOM</td>
+<td class="method-start">20.98</td><td>0.721</td><td>0.578</td><td>8.583</td>
+<td class="method-start"><strong>27.94</strong></td><td><strong>0.884</strong></td><td><strong>0.145</strong></td><td><strong>0.357</strong></td>
+</tr>
+<tr>
+<th scope="row">Observatory01 <small>(5,632)</small></th>
+<td class="method-start"><u>23.50</u></td><td><u>0.809</u></td><td><u>0.288</u></td><td><u>1.681</u></td>
+<td class="method-start">11.50</td><td>0.462</td><td>0.634</td><td>2.795</td>
+<td class="method-start">20.60</td><td>0.710</td><td>0.587</td><td>9.786</td>
+<td class="method-start"><strong>25.15</strong></td><td><strong>0.858</strong></td><td><strong>0.166</strong></td><td><strong>0.727</strong></td>
+</tr>
+<tr>
+<th scope="row">ChristChurch03 <small>(6,077)</small></th>
+<td class="method-start"><u>26.35</u></td><td><u>0.896</u></td><td><u>0.188</u></td><td><u>0.828</u></td>
+<td class="method-start">19.66</td><td>0.715</td><td>0.534</td><td>2.274</td>
+<td class="method-start">20.84</td><td>0.806</td><td>0.613</td><td>6.167</td>
+<td class="method-start"><strong>26.96</strong></td><td><strong>0.920</strong></td><td><strong>0.133</strong></td><td><strong>0.449</strong></td>
+</tr>
+<tr>
+<th scope="row">Blenheim01 <small>(7,894)</small></th>
+<td class="method-start"><u>24.32</u></td><td><u>0.828</u></td><td><u>0.284</u></td><td><u>1.151</u></td>
+<td class="method-start oom" colspan="4">OOM</td>
+<td class="method-start">18.62</td><td>0.691</td><td>0.720</td><td>8.887</td>
+<td class="method-start"><strong>24.55</strong></td><td><strong>0.860</strong></td><td><strong>0.212</strong></td><td><strong>0.523</strong></td>
+</tr>
+</tbody>
+<tbody>
+<tr class="dataset-band"><th colspan="17" scope="rowgroup"><span>WHOLE</span></th></tr>
+<tr>
+<th scope="row">outdoor_01 <small>(2,881)</small></th>
+<td class="method-start"><u>24.09</u></td><td><strong>0.823</strong></td><td><u>0.223</u></td><td><u>2.774</u></td>
+<td class="method-start">15.60</td><td>0.551</td><td>0.451</td><td>12.173</td>
+<td class="method-start">20.51</td><td>0.700</td><td>0.426</td><td>15.625</td>
+<td class="method-start"><strong>24.64</strong></td><td><u>0.819</u></td><td><strong>0.167</strong></td><td><strong>2.128</strong></td>
+</tr>
+<tr>
+<th scope="row">indoor_01 <small>(1,765)</small></th>
+<td class="method-start"><u>26.04</u></td><td><u>0.894</u></td><td><u>0.160</u></td><td><u>0.669</u></td>
+<td class="method-start">19.25</td><td>0.722</td><td>0.431</td><td>1.415</td>
+<td class="method-start">21.44</td><td>0.809</td><td>0.418</td><td>4.637</td>
+<td class="method-start"><strong>27.96</strong></td><td><strong>0.916</strong></td><td><strong>0.116</strong></td><td><strong>0.434</strong></td>
+</tr>
+<tr>
+<th scope="row">indoor_02 <small>(1,528)</small></th>
+<td class="method-start"><u>26.77</u></td><td><u>0.900</u></td><td><u>0.149</u></td><td><u>0.821</u></td>
+<td class="method-start">18.18</td><td>0.687</td><td>0.447</td><td>1.924</td>
+<td class="method-start">21.55</td><td>0.801</td><td>0.407</td><td>5.518</td>
+<td class="method-start"><strong>28.12</strong></td><td><strong>0.920</strong></td><td><strong>0.108</strong></td><td><strong>0.452</strong></td>
+</tr>
+<tr>
+<th scope="row">motion_blur_01 <small>(1,916)</small></th>
+<td class="method-start"><u>24.70</u></td><td><u>0.868</u></td><td><u>0.192</u></td><td><u>0.935</u></td>
+<td class="method-start">15.76</td><td>0.558</td><td>0.579</td><td>2.707</td>
+<td class="method-start">18.14</td><td>0.763</td><td>0.538</td><td>5.078</td>
+<td class="method-start"><strong>26.97</strong></td><td><strong>0.904</strong></td><td><strong>0.127</strong></td><td><strong>0.587</strong></td>
+</tr>
+<tr>
+<th scope="row">outdoor_02 <small>(1,138)</small></th>
+<td class="method-start"><u>25.91</u></td><td><u>0.825</u></td><td><u>0.204</u></td><td><u>1.581</u></td>
+<td class="method-start">17.90</td><td>0.583</td><td>0.393</td><td>3.766</td>
+<td class="method-start">21.49</td><td>0.662</td><td>0.460</td><td>11.152</td>
+<td class="method-start"><strong>27.43</strong></td><td><strong>0.845</strong></td><td><strong>0.161</strong></td><td><strong>1.188</strong></td>
+</tr>
+<tr>
+<th scope="row">outdoor_03 <small>(1,663)</small></th>
+<td class="method-start"><u>26.59</u></td><td><u>0.858</u></td><td><u>0.173</u></td><td><u>1.557</u></td>
+<td class="method-start">17.19</td><td>0.598</td><td>0.366</td><td>4.569</td>
+<td class="method-start">23.02</td><td>0.733</td><td>0.348</td><td>14.136</td>
+<td class="method-start"><strong>27.26</strong></td><td><strong>0.874</strong></td><td><strong>0.144</strong></td><td><strong>1.123</strong></td>
+</tr>
+<tr>
+<th scope="row">motion_blur_02 <small>(1,547)</small></th>
+<td class="method-start"><u>23.70</u></td><td><u>0.781</u></td><td><u>0.250</u></td><td><u>1.918</u></td>
+<td class="method-start">11.55</td><td>0.392</td><td>0.572</td><td>6.689</td>
+<td class="method-start">19.43</td><td>0.652</td><td>0.558</td><td>10.792</td>
+<td class="method-start"><strong>24.73</strong></td><td><strong>0.809</strong></td><td><strong>0.192</strong></td><td><strong>1.488</strong></td>
+</tr>
+<tr>
+<th scope="row">motion_blur_03 <small>(596)</small></th>
+<td class="method-start"><u>21.76</u></td><td><u>0.776</u></td><td><u>0.276</u></td><td><u>2.284</u></td>
+<td class="method-start">14.14</td><td>0.434</td><td>0.571</td><td>4.388</td>
+<td class="method-start">15.01</td><td>0.643</td><td>0.639</td><td>10.422</td>
+<td class="method-start"><strong>25.44</strong></td><td><strong>0.829</strong></td><td><strong>0.182</strong></td><td><strong>1.845</strong></td>
+</tr>
+<tr>
+<th scope="row">night_01 <small>(1,602)</small></th>
+<td class="method-start"><u>32.83</u></td><td><u>0.941</u></td><td><u>0.102</u></td><td><u>0.585</u></td>
+<td class="method-start">19.20</td><td>0.451</td><td>0.614</td><td>3.965</td>
+<td class="method-start">26.15</td><td>0.870</td><td>0.318</td><td>6.172</td>
+<td class="method-start"><strong>33.38</strong></td><td><strong>0.947</strong></td><td><strong>0.090</strong></td><td><strong>0.441</strong></td>
+</tr>
+<tr>
+<th scope="row">night_02 <small>(2,474)</small></th>
+<td class="method-start"><strong>34.14</strong></td><td><u>0.951</u></td><td><u>0.097</u></td><td><u>0.575</u></td>
+<td class="method-start">21.68</td><td>0.516</td><td>0.464</td><td>3.426</td>
+<td class="method-start">27.88</td><td>0.891</td><td>0.297</td><td>5.796</td>
+<td class="method-start"><u>34.13</u></td><td><strong>0.953</strong></td><td><strong>0.096</strong></td><td><strong>0.417</strong></td>
+</tr>
+<tr>
+<th scope="row">corridor_01 <small>(3,395)</small></th>
+<td class="method-start"><u>25.66</u></td><td><u>0.900</u></td><td><u>0.178</u></td><td><u>0.705</u></td>
+<td class="method-start">15.80</td><td>0.640</td><td>0.577</td><td>1.751</td>
+<td class="method-start">18.68</td><td>0.799</td><td>0.507</td><td>4.243</td>
+<td class="method-start"><strong>26.80</strong></td><td><strong>0.914</strong></td><td><strong>0.131</strong></td><td><strong>0.393</strong></td>
+</tr>
+<tr>
+<th scope="row">motion_blur_04 <small>(1,409)</small></th>
+<td class="method-start"><u>22.17</u></td><td><u>0.821</u></td><td><u>0.253</u></td><td><u>1.185</u></td>
+<td class="method-start">12.16</td><td>0.444</td><td>0.678</td><td>4.446</td>
+<td class="method-start">16.78</td><td>0.730</td><td>0.590</td><td>6.190</td>
+<td class="method-start"><strong>24.70</strong></td><td><strong>0.857</strong></td><td><strong>0.169</strong></td><td><strong>0.767</strong></td>
+</tr>
+<tr>
+<th scope="row">garage_01 <small>(2,900)</small></th>
+<td class="method-start"><u>24.45</u></td><td><u>0.850</u></td><td><u>0.172</u></td><td><u>1.470</u></td>
+<td class="method-start">15.90</td><td>0.521</td><td>0.512</td><td>2.611</td>
+<td class="method-start">17.22</td><td>0.655</td><td>0.618</td><td>6.965</td>
+<td class="method-start"><strong>25.09</strong></td><td><strong>0.867</strong></td><td><strong>0.138</strong></td><td><strong>0.986</strong></td>
+</tr>
+<tr>
+<th scope="row">garage_02 <small>(4,712)</small></th>
+<td class="method-start"><strong>26.09</strong></td><td><u>0.883</u></td><td><u>0.132</u></td><td><u>1.108</u></td>
+<td class="method-start">15.20</td><td>0.538</td><td>0.534</td><td>2.721</td>
+<td class="method-start">16.59</td><td>0.668</td><td>0.650</td><td>6.992</td>
+<td class="method-start"><u>25.82</u></td><td><strong>0.888</strong></td><td><strong>0.121</strong></td><td><strong>0.841</strong></td>
+</tr>
+<tr>
+<th scope="row">garage_03 <small>(2,330)</small></th>
+<td class="method-start"><u>24.94</u></td><td><u>0.875</u></td><td><u>0.148</u></td><td><u>0.911</u></td>
+<td class="method-start">18.37</td><td>0.656</td><td>0.381</td><td>1.849</td>
+<td class="method-start">21.46</td><td>0.792</td><td>0.352</td><td>5.504</td>
+<td class="method-start"><strong>25.07</strong></td><td><strong>0.887</strong></td><td><strong>0.135</strong></td><td><strong>0.692</strong></td>
+</tr>
+<tr>
+<th scope="row">garage_04 <small>(2,810)</small></th>
+<td class="method-start"><strong>26.54</strong></td><td><strong>0.892</strong></td><td><strong>0.113</strong></td><td><u>0.783</u></td>
+<td class="method-start">16.58</td><td>0.561</td><td>0.496</td><td>2.454</td>
+<td class="method-start">19.06</td><td>0.724</td><td>0.465</td><td>6.423</td>
+<td class="method-start"><u>25.57</u></td><td><u>0.887</u></td><td><u>0.118</u></td><td><strong>0.635</strong></td>
+</tr>
+<tr>
+<th scope="row">outdoor_04 <small>(4,146)</small></th>
+<td class="method-start"><u>23.10</u></td><td><u>0.794</u></td><td><u>0.267</u></td><td><u>2.757</u></td>
+<td class="method-start">16.05</td><td>0.578</td><td>0.534</td><td>10.336</td>
+<td class="method-start">18.64</td><td>0.650</td><td>0.582</td><td>14.712</td>
+<td class="method-start"><strong>23.74</strong></td><td><strong>0.802</strong></td><td><strong>0.224</strong></td><td><strong>2.378</strong></td>
+</tr>
+<tr>
+<th scope="row">outdoor_05 <small>(3,578)</small></th>
+<td class="method-start"><u>23.04</u></td><td><u>0.786</u></td><td><u>0.279</u></td><td><u>3.137</u></td>
+<td class="method-start">15.75</td><td>0.552</td><td>0.506</td><td>10.711</td>
+<td class="method-start">17.93</td><td>0.624</td><td>0.615</td><td>15.579</td>
+<td class="method-start"><strong>23.79</strong></td><td><strong>0.793</strong></td><td><strong>0.209</strong></td><td><strong>2.624</strong></td>
+</tr>
+<tr>
+<th scope="row">night_03 <small>(3,843)</small></th>
+<td class="method-start"><strong>27.01</strong></td><td><strong>0.902</strong></td><td><strong>0.148</strong></td><td><u>2.324</u></td>
+<td class="method-start">17.96</td><td>0.513</td><td>0.472</td><td>10.697</td>
+<td class="method-start">18.56</td><td>0.727</td><td>0.478</td><td>12.087</td>
+<td class="method-start"><u>25.55</u></td><td><u>0.876</u></td><td><u>0.168</u></td><td><strong>2.266</strong></td>
+</tr>
+<tr>
+<th scope="row">night_04 <small>(1,734)</small></th>
+<td class="method-start"><u>24.65</u></td><td><u>0.878</u></td><td><u>0.194</u></td><td><u>1.020</u></td>
+<td class="method-start">13.62</td><td>0.495</td><td>0.642</td><td>4.821</td>
+<td class="method-start">18.51</td><td>0.781</td><td>0.481</td><td>6.535</td>
+<td class="method-start"><strong>25.77</strong></td><td><strong>0.894</strong></td><td><strong>0.157</strong></td><td><strong>0.721</strong></td>
+</tr>
+</tbody>
+</table>
+</div></div></div></section><section id="whole-dataset" aria-labelledby="dataset-title">
+<div class="band dataset-band-section"><div class="shell dataset-layout">
+<div class="dataset-art" data-enter=""><img alt="A cyan trajectory winds between buildings in a 3D reconstruction of the campus at night." height="663" loading="lazy" src="assets/night-03-cloud.71195dde.webp" width="1060"/></div>
+<div class="dataset-copy" data-enter=""><h2 id="dataset-title">The <span class="spectrum-word">WHOLE</span> dataset</h2><p>To enable broader evaluation, we collect a new dataset, <strong>WHOLE</strong>, using a UAV platform across <span class="term"><b>W</b>eak-geometry</span>, <span class="term"><b>H</b>igh-dynamic</span>, <span class="term"><b>O</b>mnidirectional</span>, <span class="term"><b>L</b>ow-light</span>, and <span class="term"><b>E</b>asy</span> scenarios.</p><p>We used a UAV to record daytime and nighttime sequences in campus corridors, garages and open courtyards. Each sequence includes panoramic images, LiDAR scans and IMU measurements, with a reference pose at each end of the route.</p><nav class="dataset-jumps" aria-label="Dataset sections">
+  <a class="action action-accent" href="#sequences">Browse sequences <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="M12 4v16m-6-6 6 6 6-6"></path></svg></a>
+  <a class="text-link" href="#hardware">Sensor platform</a>
+  <a class="text-link" href="#reference">Calibration</a>
+</nav></div>
+</div></div>
+<section id="sequences" class="band catalogue-band" aria-labelledby="sequences-title"><div class="shell">
+<div class="catalogue-overview">
+  <header data-enter>
+    <h3 id="sequences-title" class="dataset-section-title">Sequence <span class="spectrum-word">catalogue</span></h3>
+    <p class="dataset-lead">Each of the 20 campus sequences includes panoramic images, LiDAR scans and IMU measurements. The recordings span long corridors with weak geometric constraints, dimly lit garages and open courtyards. Rapid motion introduces image blur in some sequences.</p>
+    <a class="action action-glass" href="https://huggingface.co/datasets/InSAI-Lab/WHOLE" data-config-href="dataset_hub_url"><img src="assets/hugging-face.svg" width="19" height="19" alt="">Hugging Face <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6M8.5 6H18v9.5"/></svg></a>
+  </header>
+  <figure class="atlas-stage" data-enter data-light><div class="atlas-views" id="atlas-views"><img alt="The outdoor_04 UAV trajectory loops around campus buildings in the reconstructed point cloud." loading="lazy" decoding="async" height="640" id="atlas-cloud" sizes="(max-width:760px) 90vw, (max-width:1460px) 48vw, 680px" src="v2/whole/covers/atlas-cover-1280.4d08461b5c.webp" srcset="v2/whole/covers/atlas-cover-480.4a44f9eaa2.webp 480w, v2/whole/covers/atlas-cover-768.b297337b1c.webp 768w, v2/whole/covers/atlas-cover-1280.4d08461b5c.webp 1280w" width="1280"/><img id="atlas-panorama" width="768" height="384" alt="Complete equirectangular panorama recorded on the outdoor_04 UAV route." data-src="assets/whole/outdoor_04-erp.webp" hidden></div>
+<figcaption class="atlas-switch" role="group" aria-label="Outdoor campus preview" hidden><button type="button" data-atlas-view="cloud" aria-pressed="true">Point cloud</button><button type="button" data-atlas-view="panorama" aria-pressed="false">Panorama</button></figcaption>
+</figure>
+</div>
+<div class="atlas-toolbar" data-enter><div class="catalogue-controls">
+<div aria-label="Filter sequences by challenge" class="filter-group" role="group">
+<button aria-pressed="true" class="filter" data-filter="all" type="button">All</button>
+<button aria-pressed="false" class="filter" data-filter="WG" type="button">Weak geometry</button>
+<button aria-pressed="false" class="filter" data-filter="HD" type="button">High dynamics</button>
+<button aria-pressed="false" class="filter" data-filter="LL" type="button">Low light</button>
+<button aria-pressed="false" class="filter" data-filter="E" type="button">Easy</button>
+</div>
+<label class="search-label"><span class="sr-only">Search sequence names</span><input autocomplete="off" id="sequence-search" placeholder="Search by name" type="search"/></label>
+</div><div class="catalogue-summary">
+<p aria-live="polite" id="sequence-count" role="status">Loading sequences…</p>
+<div aria-label="Map legend" class="map-legend" role="group"><span class="legend-track">GOLD-SLAM trajectory</span><span class="legend-start">Start</span><span class="legend-end">End</span></div>
+</div></div>
+<p hidden="" id="map-instructions">Use the arrow keys to rotate, Shift with an arrow key to pan, plus or minus to zoom, and Home to reset the view.</p><div id="sequence-rows" class="sequence-list" role="list" aria-label="WHOLE sequence previews"></div><p hidden="" id="empty-state">No matching sequences. <button class="inline-button" id="reset-search" type="button">Reset filters</button></p>
+<noscript><a href="sequences.json">Read the sequence catalogue</a></noscript>
+<template id="sequence-card"><article class="sequence-entry" role="listitem" data-enter data-light>
+<header class="sequence-info"><h4></h4><p class="conditions"></p><p class="platform"></p><div class="sequence-files" hidden></div></header>
+<div class="sequence-pair"><figure><figcaption>Panoramic input</figcaption><a class="erp-preview" target="_blank" rel="noopener"><img width="768" height="384" loading="lazy" decoding="async"></a></figure><figure class="interactive-map"><figcaption>Interactive 3D map</figcaption></figure></div>
+</article></template></div></section><section aria-labelledby="hardware-title" class="band equipment-section" id="hardware"><div class="shell equipment-layout">
+<figure data-enter="" data-light=""><a aria-label="Open the full-size WHOLE sensor platform diagram" href="assets/device.svg?v=theme-labels"><template id="hardware-visual"><img alt="WHOLE UAV with its panoramic camera, LiDAR, IMU, controller and Jetson Orin NX labeled." height="1403" loading="lazy" src="assets/device.svg?v=theme-labels" width="1480"/></template><noscript><img alt="WHOLE UAV with its panoramic camera, LiDAR, IMU, controller and Jetson Orin NX labeled." height="1403" loading="lazy" src="assets/device.svg?v=theme-labels" width="1480"/></noscript></a></figure>
+<div data-enter=""><h3 class="dataset-section-title" id="hardware-title">Sensor platform</h3>
+<dl class="sensor-list">
+<div><dt>Panoramic camera</dt><dd>Insta360 X5, dual fisheye at 30 Hz (1920 × 1920 per lens)</dd></div>
+<div><dt>LiDAR</dt><dd>MID360S at 10 Hz</dd></div>
+<div><dt>IMU</dt><dd>Built-in IMU</dd></div>
+</dl>
+</div>
+</div></section><section aria-labelledby="reference-title" class="band reference-section" id="reference"><div class="shell">
+<h3 class="dataset-section-title" data-enter id="reference-title">Calibration and <span class="spectrum-word">reference poses</span></h3>
+<div class="reference-columns">
+<div data-enter="" data-light=""><h4>Sensor calibration</h4><p>Using Kalibr and an AprilGrid target, we calibrated both fisheye cameras and estimated the camera–IMU transform and time offset. We used FAST-Calib2 to estimate the LiDAR–camera extrinsics.</p><a class="inline-link" data-config-href="calibration_url" hidden="">Calibration files</a></div>
+<div data-enter="" data-light=""><h4>Endpoint reference poses</h4><p>We use AprilGrid observations at the start and end of each sequence to estimate two reference poses. These poses let us measure translational drift over the route.</p></div>
+</div>
+<div class="dataset-resources" id="publication"><a class="inline-link" data-config-href="paper_url" hidden="">Read paper</a><a class="inline-link" data-config-href="dataset_license_url" hidden="">Dataset license</a><div hidden="" id="citation-block"><h4>Citation</h4><pre id="citation-text"></pre><button class="inline-button" id="copy-citation">Copy BibTeX</button></div></div>
+</div></section>
+</section><section aria-labelledby="contact-title" class="contact" id="contact"><div class="shell contact-layout"><h2 data-enter="" id="contact-title">Contact</h2><div data-enter="">
+<a class="contact-link" href="https://insailab.org/">InSAI Lab <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="M6.5 17.5 17.5 6.5m-9 0h9v9"></path></svg></a><a class="contact-link" data-contact="" href="mailto:2012303830@qq.com">Email Weicong Zhang <svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="M6.5 17.5 17.5 6.5m-9 0h9v9"></path></svg></a></div></div></section></main><footer><div class="shell footer-inner"><a class="brand" href="./"><img class="brand-mark" src="assets/gold-slam-mark.svg" width="33" height="33" alt="">GOLD-SLAM</a><nav aria-label="Project resources"><a href="#whole-dataset">WHOLE dataset <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-6 6 6-6 6 6"/></svg></a></nav></div></footer><dialog aria-labelledby="zoom-title" id="figure-dialog"><div class="dialog-bar"><strong id="zoom-title">System architecture</strong><button aria-pressed="false" data-zoom-level="" type="button">Actual size</button><button aria-label="Close enlarged diagram" autofocus="" class="icon-button" type="button"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" viewBox="0 0 24 24" width="18"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div><div class="zoom-content"><img alt="LiDAR, IMU and panoramic camera measurements feed the odometry module. Estimated poses, images and fused depth guide Gaussian initialization, optimization and pruning." height="851" loading="lazy" src="assets/architecture.webp" width="2460"/></div></dialog><dialog aria-labelledby="expanded-map-title" class="map-dialog" id="expanded-map"><div class="map-dialog-head"><h2 class="map-dialog-title" id="expanded-map-title">WHOLE point cloud</h2><button aria-label="Close expanded map" data-close-map="" type="button">×</button></div></dialog>
+</body></html>

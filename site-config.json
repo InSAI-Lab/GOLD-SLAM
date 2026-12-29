@@ -1,0 +1,10 @@
+{
+  "github_url": "https://github.com/InSAI-Lab/GOLD-SLAM",
+  "paper_url": "https://arxiv.org/abs/2611.32335",
+  "dataset_hub_url": "https://huggingface.co/datasets/InSAI-Lab/WHOLE",
+  "calibration_url": null,
+  "dataset_license_url": null,
+  "citation": null,
+  "contact": "2012303830@qq.com",
+  "github_public": true
+}

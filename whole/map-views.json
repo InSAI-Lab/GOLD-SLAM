@@ -1,0 +1,462 @@
+{
+  "corridor_01": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 1,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.06364992541024368,
+      "panY": 0.009429792249889483,
+      "pitch": 0.30267840827778847,
+      "yaw": -1.616916530352265,
+      "zoom": 1
+    },
+    "poster": "map-35d2f86711236ea9.webp"
+  },
+  "garage_01": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": -0.04596939057406485,
+      "panY": -0.17680860468542817,
+      "pitch": 0.5546784082777884,
+      "yaw": -0.7203129746160513,
+      "zoom": 0.9999999999999998
+    },
+    "poster": "map-307ee523f5f76635.webp"
+  },
+  "garage_02": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.04479068825165296,
+      "panY": -0.1650213643730661,
+      "pitch": 0.15440314808794872,
+      "yaw": -2.091733471556965,
+      "zoom": 1
+    },
+    "poster": "map-bd36bdb0520acb5a.webp"
+  },
+  "garage_03": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": -0.0942961857929536,
+      "panY": -0.056578753499336956,
+      "pitch": 0.31167840827778814,
+      "yaw": 1.7105730878762038,
+      "zoom": 1
+    },
+    "poster": "map-7326329f79ab25d6.webp"
+  },
+  "garage_04": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.29467558060297955,
+      "panY": -0.22395756593487542,
+      "pitch": 0.23067840827778832,
+      "yaw": 1.578888059326357,
+      "zoom": 1
+    },
+    "poster": "map-d4fb7471798d318e.webp"
+  },
+  "indoor_01": {
+    "appearance": {
+      "background": "light",
+      "brightness": 0.65,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.09531672413514003,
+      "panY": -0.07252476850352912,
+      "pitch": 0.10122531634450856,
+      "yaw": 1.6154729671929238,
+      "zoom": 1
+    },
+    "poster": "map-82ae718b317216d4.webp"
+  },
+  "indoor_02": {
+    "appearance": {
+      "background": "light",
+      "brightness": 0.65,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.07252359445064993,
+      "panY": -0.0911739946901509,
+      "pitch": 0.3206784082777884,
+      "yaw": 0.06039877799250324,
+      "zoom": 0.9999999999999998
+    },
+    "poster": "map-886fb4cef0be86ab.webp"
+  },
+  "motion_blur_01": {
+    "appearance": {
+      "background": "light",
+      "brightness": 0.95,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.02900943778025998,
+      "panY": -0.18649226186621767,
+      "pitch": 0.3206784082777885,
+      "yaw": 2.367882967620866,
+      "zoom": 1
+    },
+    "poster": "map-9c70797e7dcc1518.webp"
+  },
+  "motion_blur_02": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.009429618579295335,
+      "panY": -0.1060851628112568,
+      "pitch": 0.23967840827778852,
+      "yaw": -0.9098987767441333,
+      "zoom": 1
+    },
+    "poster": "map-0ba30ae1d8015084.webp"
+  },
+  "motion_blur_03": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": -0.06600733005506752,
+      "panY": -0.2805363194342119,
+      "pitch": 0.1136784082777883,
+      "yaw": 0.2773845708860982,
+      "zoom": 2.054433210643888
+    },
+    "poster": "map-e96c259df2d24f9c.webp"
+  },
+  "motion_blur_04": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.06247122308783176,
+      "panY": -0.22160011787240308,
+      "pitch": 0.6356784082777885,
+      "yaw": 0.11402132299811943,
+      "zoom": 0.9999999999999996
+    },
+    "poster": "map-398d268474928379.webp"
+  },
+  "night_01": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1.2,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.05422030683094829,
+      "panY": -0.09429792249889489,
+      "pitch": 0.11367840827778805,
+      "yaw": 1.800647775174528,
+      "zoom": 0.9999999999999998
+    },
+    "poster": "map-d65e6fb20a39fa5e.webp"
+  },
+  "night_02": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1.8,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0,
+      "panY": 0,
+      "pitch": 0.01815481330069648,
+      "yaw": -2.843391223650258,
+      "zoom": 1
+    },
+    "poster": "map-115ab1e7853cf821.webp"
+  },
+  "night_03": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": 36.7,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": -0.058935116120596,
+      "panY": -0.15559157212317662,
+      "pitch": 0.24404689976300797,
+      "yaw": 2.1996770700586135,
+      "zoom": 1
+    },
+    "poster": "map-0355f8d74d6da1b4.webp"
+  },
+  "night_04": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1.8,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.06718603237747944,
+      "panY": -0.0542213054368646,
+      "pitch": 0.4556784082777886,
+      "yaw": -2.6140331886616064,
+      "zoom": 0.9999999999999998
+    },
+    "poster": "map-1198b9507db4ab12.webp"
+  },
+  "outdoor_01": {
+    "appearance": {
+      "background": "light",
+      "brightness": 0.95,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.07770385119712499,
+      "panY": -0.082885449718319,
+      "pitch": 0.3126733170608439,
+      "yaw": -1.2225702522990727,
+      "zoom": 1
+    },
+    "poster": "map-3fbc77a6e60a3e85.webp"
+  },
+  "outdoor_02": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.11500169977174489,
+      "panY": -0.12018390209156254,
+      "pitch": 0.31167840827778814,
+      "yaw": 2.453566921607031,
+      "zoom": 1
+    },
+    "poster": "map-765ca6b023adbc91.webp"
+  },
+  "outdoor_03": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.05775641379818408,
+      "panY": -0.08486813024900543,
+      "pitch": 0.36070109467497785,
+      "yaw": -0.5759584401052265,
+      "zoom": 1
+    },
+    "poster": "map-b7bd21ee63d317db.webp"
+  },
+  "outdoor_04": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.010608320901707277,
+      "panY": -0.15087667599823185,
+      "pitch": 0.2756784082777884,
+      "yaw": 0.1769857506960803,
+      "zoom": 1
+    },
+    "poster": "map-75c714490f4ba1a4.webp"
+  },
+  "outdoor_05": {
+    "appearance": {
+      "background": "light",
+      "brightness": 1,
+      "maxDistance": null,
+      "maxX": null,
+      "maxY": null,
+      "maxZ": null,
+      "minX": null,
+      "minY": null,
+      "minZ": null,
+      "pointSize": 0.9,
+      "projection": "perspective"
+    },
+    "camera": {
+      "panX": 0.062471223087831734,
+      "panY": -0.2310299101222923,
+      "pitch": 0.06867840827778823,
+      "yaw": 2.798660074342243,
+      "zoom": 1
+    },
+    "poster": "map-ac50e741b7cd66ad.webp"
+  }
+}
