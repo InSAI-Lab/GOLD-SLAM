@@ -1,0 +1,1 @@
+<package format="2"><name>gaussian_lic</name><version>0.1.0</version><description>GOLD-SLAM legacy ROS package-name compatibility</description><maintainer email="2012303830@qq.com">Weicong Zhang</maintainer><license>GPL-2.0-or-later</license><buildtool_depend>catkin</buildtool_depend></package>

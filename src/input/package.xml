@@ -1,0 +1,8 @@
+<package format="2">
+  <name>gold_input</name><version>0.1.0</version>
+  <description>Offline input and trajectory export adapter for GOLD-SLAM.</description>
+  <maintainer email="2012303830@qq.com">Weicong Zhang</maintainer><license>GPL-2.0-or-later</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>fast_livo</depend><depend>gaussian_lic</depend><depend>rosbag</depend><depend>livox_ros_driver</depend>
+  <depend>vikit_common</depend><depend>vikit_ros</depend>
+</package>

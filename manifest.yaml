@@ -1,0 +1,16 @@
+project:
+  name: GOLD-SLAM
+entry: tools/gold
+configuration:
+  defaults: config/defaults.yaml
+  datasets: config/datasets
+  example: docs/datasets.md
+source:
+  frontend: src/frontend
+  input: src/input
+  mapping: src/mapping
+  runtime: python/gold_slam
+license_inventory: LICENSE.md
+license_metadata: docs/license_inventory.json
+source_dependencies: config/sources.json
+model_assets: config/models.yaml

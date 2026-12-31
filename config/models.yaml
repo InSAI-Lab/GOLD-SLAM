@@ -1,0 +1,26 @@
+dap:
+  source:
+    repository: https://github.com/Insta360-Research-Team/DAP
+    revision: 595492dba4eabf741aaa549f87c767facb82275b
+    license: CC-BY-NC-4.0
+  weights:
+    repository: https://huggingface.co/Insta360-Research/DAP-weights
+    revision: 841dee1c335dd1b835903cfd2051cdcf3262eeda
+    url: https://huggingface.co/Insta360-Research/DAP-weights/resolve/841dee1c335dd1b835903cfd2051cdcf3262eeda/model.pth
+    destination: depth_estimation/weights/model.pth
+    bytes: 1460746347
+    sha256: 247f33754976cae1f76cb9a3b9737f336575e8cbd121c382ab1bff18387bc7d3
+    license: CC-BY-NC-4.0
+    license_url: https://huggingface.co/Insta360-Research/DAP-weights/blob/841dee1c335dd1b835903cfd2051cdcf3262eeda/LICENSE
+lpips:
+  inputs:
+    alexnet:
+      url: https://download.pytorch.org/models/alexnet-owt-7be5be79.pth
+      destination: assets/weights/cache/hub/checkpoints/alexnet-owt-7be5be79.pth
+      bytes: 244408911
+      sha256: 7be5be791159472b1fbf3c69796f7cb30dca7ad8466c2df70058c37116cdee02
+    linear:
+      url: https://raw.githubusercontent.com/richzhang/PerceptualSimilarity/082bb24f84c091ea94de2867d34c4544f68e0963/lpips/weights/v0.1/alex.pth
+      destination: assets/weights/cache/hub/checkpoints/alex.pth
+      bytes: 6009
+      sha256: df73285e35b22355a2df87cdb6b70b343713b667eddbda73e1977e0c860835c0

@@ -1,0 +1,155 @@
+schema_version: 1
+input:
+  bag: ''
+  duration_s: -1
+output:
+  directory: output/run
+  preview_stride: 300
+  diagnostics: false
+  keep_intermediates: false
+  map_format: ply
+trajectory_visualization:
+  enabled: true
+  ground_truth: ''
+  alignment: se3
+  max_gap_s: 0.2
+  gt_time_offset_s: 0.0
+frontend:
+  blind_zone:
+    enabled: true
+    weight: 1.4
+    account_for_shared_pose_uncertainty: true
+  pbu:  # Patch Brightness Uncertainty
+    enabled: true
+    gain_std: 0.05
+    offset_std: 2.0
+  adaptive_voxel:
+    enabled: true
+    min_information_retention: 0.8  # Minimum information retained when changing voxel size.
+  visual_update:
+    evaluate_final_step: true
+    include_state_prior: true
+  sort_lidar_points_by_time: true
+frontend_parameters:
+  lio:
+    beam_err: 0.05
+    dept_err: 0.02
+    layer_init_num:
+    - 5
+    - 5
+    - 5
+    - 5
+    - 5
+    max_iterations: 5
+    max_layer: 2
+    max_points_num: 50
+    min_eigen_value: 0.0025
+    voxel_size: 0.5
+  local_map:
+    half_map_size: 100
+    map_sliding_en: false
+    sliding_thresh: 8
+  publish:
+    blind_rgb_points: 0.0
+    dense_map_en: true
+    pub_effect_point_en: false
+    pub_plane_en: false
+    pub_scan_num: 1
+  uav:
+    gravity_align_en: true
+    imu_rate_odom: false
+  vio:
+    exposure_estimate_en: true
+    img_point_cov: 100
+    inv_expo_cov: 0.1
+    inverse_composition_en: false
+    max_iterations: 5
+    normal_en: true
+    outlier_threshold: 1000
+    patch_pyrimid_level: 4
+    patch_size: 8
+    raycast_en: false
+mapping:
+  enabled: true
+  optimization_views: 70
+  optimization_passes: 1
+  daep: true
+  pruning:
+    enabled: true
+    votes: 1
+    min_support: 1
+    sigma: 0
+    angular: 0
+    opacity: 0.25
+    footprint: true
+    footprint_weight: 1.0
+    footprint_ratio: 0.8
+    dap: true
+    support_patch: 0
+    dap_votes: 1
+    dap_gap: 0.5
+    dap_relative_gap: 0.2
+mapping_parameters:
+  daep_adaptive:
+    enabled: false
+    initial_opacity: 0.12
+    initial_scale_multiplier: 1.1
+    max_update_multiplier: 1.2
+    ema_decay: 0.9
+  apply_exposure: false
+  camera_model: equirectangular
+  dap_dense_depth_supervision: false
+  dap_seed_max_depth_gradient: 1.0
+  dap_topic: /depth_dap_for_gs
+  exposure_lr: 0.001
+  feature_lr: 0.005
+  iteration_decay: false
+  lambda_depth: 0.015
+  lambda_dssim: 0.2
+  lambda_erank: 0
+  map_extension_min_depth_gap_m: 0.25
+  map_extension_relative_depth_gap: 0.1
+  max_depth: 200
+  min_point_depth: 0.0
+  online_dap: true  # Panoramic depth estimation for mapping keyframes.
+  opacity_lr: 0.05
+  optimization_recent_keyframes: 10
+  optimize_depth: true
+  patch_size: 10
+  position_lr: 0.00016
+  random_background: false
+  rotation_lr: 0.001
+  scaling_lr: 0.015
+  scaling_scale: 2
+  select_every_k_frame: 5
+  sh_degree: 3
+  skybox_points_num: 0
+  skybox_radius: 1000
+  white_background: true
+depth:
+  precision: fp16  # DAP mixed-precision inference; fp32 is also supported.
+  weights: depth_estimation/weights/model.pth
+refinement:
+  enabled: true
+  attributes_epochs: 25  # Optimize color, opacity, scale and rotation; fix centers.
+  xyz_epochs: 5  # Optimize centers; fix the remaining Gaussian parameters.
+evaluation:
+  psnr: false
+  ssim: false
+  lpips: false
+  depth_l1: false
+  frame_stride: 1  # Evaluate every Nth mapped frame, starting at frame 0.
+  online_map: false  # false: final map after refinement; true: map before refinement.
+  lpips_weights: assets/weights/lpips_alex_valid.pt
+runtime:
+  input_mode: sequential  # sequential: process every frame; latest: real-time replay, replace pending frames.
+  keyframe_interval_s: 0.5  # Candidate mapping interval in latest mode, using sensor timestamps.
+  pipeline: streaming
+  console_interval_s: 1.0
+  seed: 1
+  omp_threads: 4
+  cuda_allocator: expandable_segments:True
+  transport_backlog: 20
+  resource_interval_s: 1.0
+  startup_timeout_s: 180
+  completion_timeout_s: 300

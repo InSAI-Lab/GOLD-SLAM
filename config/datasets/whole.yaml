@@ -1,0 +1,61 @@
+# WHOLE release calibration/rig.yaml uses T_A_B to map points from B to A.
+frontend_parameters:
+  common:
+    img_en: 1
+    img_topic: /odgs/panorama
+    imu_topic: /livox/imu
+    lidar_en: 1
+    lid_topic: /livox/lidar
+    ros_driver_bug_fix: false
+  extrin_calib:
+    # Rcl and Pcl are the rotation and translation of T_E_L.
+    Rcl: [0.5580613428430574, 0.8297335069854014, -0.010480697014533025,
+          0.0029309994535557937, -0.014601329323616352, -0.9998890990625843,
+          -0.8297945208703217, 0.5579687343997782, -0.010580385905202105]
+    Pcl: [0.0016918913043611724, 0.11992795665181205, -0.004273894726548681]
+    # The frontend expects T_I_L, the inverse of the released T_L_I.
+    extrinsic_R: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+    extrinsic_T: [-0.011, -0.02329, 0.04412]
+  imu:
+    acc_cov: 0.5
+    gyr_cov: 0.3
+    imu_en: true
+    imu_int_frame: 100
+  laserMapping:
+    cam_model: Equirectangular
+    cam_width: 1024
+    cam_height: 512
+    lidar_topics: [/livox/lidar]
+    primary_from_lidar0: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+                          0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]
+    valid_mask: config/datasets/whole_mask.png
+    body_filter: &body_filter
+      shape: cylinder
+      origin_lidar: [-0.004842142335535461, 0.0027319883163060346, 0.11988716927361445]
+      axis_lidar: [0.04034580220269971, -0.02276353163368563, -0.9989264426734247]
+      axis_camera: [0.014097213006993363, 0.9992662921406844, -0.035611037289639186]
+      radius_m: 0.3
+      height_m: 0.3
+      dap_radius_m: 0.8
+      dap_height_m: 1.6
+      mapping_only: false
+  preprocess:
+    lidar_type: 5
+    scan_line: 6
+    point_filter_num: 1
+    blind: 0.1
+    filter_size_surf: 0.1
+    hilti_en: false
+  time_offset:
+    exposure_time_init: 0.0
+    img_time_offset: 0.0
+    imu_time_offset: 0.0
+mapping_parameters:
+  width: 1024
+  height: 512
+  fx: 162.97466
+  fy: 162.97466
+  cx: 512.0
+  cy: 256.0
+  body_filter: *body_filter
+  metric_mask_path: config/datasets/whole_mask.png

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+set -euo pipefail
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+# docker exec does not run the image entrypoint or an interactive shell.
+set +u
+if [[ -f /opt/ros/noetic/setup.bash ]]; then source /opt/ros/noetic/setup.bash; fi
+if [[ -f "$ROOT_DIR/build/ros/devel/setup.bash" ]]; then source "$ROOT_DIR/build/ros/devel/setup.bash"; fi
+set -u
+export PYTHONPATH="${ROOT_DIR}/python:${PYTHONPATH:-}"
+exec /usr/bin/python3 -m gold_slam.cli "$@"

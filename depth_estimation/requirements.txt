@@ -1,0 +1,5 @@
+# Inference imports outside the shared Docker Python environment.
+einops==0.8.1
+termcolor==3.1.0
+torchmetrics==1.8.2
+lightning-utilities==0.15.3

@@ -1,0 +1,103 @@
+frontend_parameters:
+  common:
+    img_en: 1
+    img_topic: /odgs/panorama
+    imu_topic: /alphasense_driver_ros/imu
+    lidar_en: 1
+    ros_driver_bug_fix: false
+  extrin_calib:
+    Pcl:
+    - 0.0006096183745955401
+    - -0.07982681501131929
+    - -0.01819377361373365
+    Rcl:
+    - 0.009769443369467393
+    - 0.999946002016357
+    - 0.0035427429705002793
+    - 0.007671197638838502
+    - 0.00346786135188204
+    - -0.9999645627043139
+    - -0.9999228523756406
+    - 0.0097962742483243
+    - -0.007636904334543449
+    extrinsic_R:
+    - -0.016638045748656103
+    - -0.9998601056363499
+    - 0.001715980924334804
+    - 0.9998552572581157
+    - -0.016631813594098228
+    - 0.0035843144224121807
+    - -0.0035552731221624124
+    - 0.0017753685358884407
+    - 0.9999921040186213
+    extrinsic_T:
+    - -0.0006517086833720872
+    - -0.015510342560109074
+    - 0.08463265780318907
+  imu:
+    acc_cov: 0.5
+    gyr_cov: 0.3
+    imu_en: true
+    imu_int_frame: 200
+  laserMapping:
+    cam_height: 512
+    cam_model: Equirectangular
+    cam_width: 1024
+    lidar_topics:
+    - /hesai/pandar
+    primary_from_lidar0:
+    - 1.0
+    - -1.1290949186899824e-18
+    - -4.336808689942018e-19
+    - 0.0
+    - -1.260385025514399e-18
+    - 1.0
+    - 2.168404344971009e-19
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    valid_mask: ''
+  preprocess:
+    blind: 0.8
+    filter_size_surf: 0.1
+    hilti_en: false
+    lidar_type: 5
+    point_filter_num: 1
+    scan_line: 64
+  time_offset:
+    exposure_time_init: 0.0
+    img_time_offset: 0.0
+    imu_time_offset: 0.0
+mapping_parameters:
+  width: 1024
+  height: 512
+  fx: 162.97466172610083
+  fy: 162.97466172610083
+  cx: 512.0
+  cy: 256.0
+  metric_mask_path: ''
+  body_filter:
+    axis_camera:
+    - 0.007445615199262869
+    - -0.9749701976279197
+    - -0.22221088306309422
+    axis_lidar:
+    - 0.21478729045941794
+    - 0.001887312932016077
+    - 0.9766590284776969
+    dap_height_m: 1.6
+    dap_radius_m: 0.8
+    height_m: 0.3
+    mapping_only: true
+    origin_lidar:
+    - -0.017585958364677988
+    - -0.00015452593387886722
+    - -0.0799650899946558
+    radius_m: 0.3
+    shape: cylinder

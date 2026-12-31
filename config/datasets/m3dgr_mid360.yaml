@@ -1,0 +1,103 @@
+frontend_parameters:
+  common:
+    img_en: 1
+    img_topic: /odgs/panorama
+    imu_topic: /m3dgr/mid360/imu
+    lidar_en: 1
+    ros_driver_bug_fix: false
+  extrin_calib:
+    Pcl:
+    - 0.06685317684966724
+    - 0.6103993813457623
+    - 0.5024377432221085
+    Rcl:
+    - 0.0565479464445862
+    - -0.9974860260879701
+    - 0.04270688622841196
+    - 0.5328197803383409
+    - -0.006024155891324823
+    - -0.8462072763131966
+    - 0.8443372202174808
+    - 0.07060638179507908
+    - 0.5311396563410418
+    extrinsic_R:
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    extrinsic_T:
+    - -0.011
+    - -0.02329
+    - 0.04412
+  imu:
+    acc_cov: 0.5
+    gyr_cov: 0.3
+    imu_en: true
+    imu_int_frame: 100
+  laserMapping:
+    cam_height: 512
+    cam_model: Equirectangular
+    cam_width: 1024
+    lidar_topics:
+    - /m3dgr/mid360/lidar
+    primary_from_lidar0:
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    valid_mask: config/datasets/m3dgr_mid360_mask.png
+  preprocess:
+    blind: 0.8
+    filter_size_surf: 0.1
+    hilti_en: false
+    lidar_type: 5
+    point_filter_num: 1
+    scan_line: 6
+  time_offset:
+    exposure_time_init: 0.0
+    img_time_offset: 0.0
+    imu_time_offset: 0.0
+mapping_parameters:
+  body_filter:
+    axis_camera:
+    - 0.0842605197722491
+    - 0.7693360328739653
+    - 0.6332632128507256
+    axis_lidar:
+    - 0.9493699162061234
+    - -0.04397086703525698
+    - -0.31106803926945936
+    dap_height_m: 1.6
+    dap_radius_m: 0.8
+    height_m: 0.3
+    mapping_only: true
+    origin_lidar:
+    - -0.7532402132
+    - 0.0348869547
+    - 0.2468046988
+    radius_m: 0.3
+    shape: cylinder
+  metric_mask_path: config/datasets/m3dgr_mid360_mask.png
+  fx: 162.97466
+  fy: 162.97466
+  cx: 512.0
+  cy: 256.0
+  width: 1024
+  height: 512

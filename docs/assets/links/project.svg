@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="158" height="38" viewBox="0 0 158 38" role="img" aria-label="Project page">
+  <title>Project page</title>
+  <defs>
+    <linearGradient id="bg" x2="0.85" y2="1">
+      <stop stop-color="#235A5D"/><stop offset="1" stop-color="#143D43"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="157" height="37" rx="10" fill="url(#bg)" stroke="#fff" stroke-opacity=".2"/>
+  <g transform="translate(12 8) scale(.92)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2.5 12h19"/>
+  </g>
+  <text x="41" y="24" fill="#fff" font-family="Arial, Liberation Sans, sans-serif" font-size="14" font-weight="bold">Project Page</text>
+  <path d="M136 23l8-8m-7 0h7v7" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

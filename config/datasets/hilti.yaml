@@ -1,0 +1,106 @@
+frontend_parameters:
+  common:
+    img_en: 1
+    img_topic: /odgs/panorama
+    imu_topic: /alphasense/imu
+    lidar_en: 1
+    ros_driver_bug_fix: false
+  extrin_calib:
+    Pcl:
+    - -0.05497620466477072
+    - 0.06754014553556639
+    - -0.052059920901399305
+    Rcl:
+    - -0.999926420062228
+    - -0.006708021451778958
+    - 0.0101072701539778
+    - -0.010091197022032787
+    - -0.0024256436418071507
+    - -0.9999461405477448
+    - 0.0067321767972237795
+    - -0.9999745590268803
+    - 0.0023577731971922825
+    extrinsic_R:
+    - 0.0
+    - -1.0
+    - 0.0
+    - -1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - -1.0
+    extrinsic_T:
+    - -0.001
+    - -0.00855
+    - 0.055
+  imu:
+    acc_cov: 0.5
+    gyr_cov: 0.01
+    imu_en: true
+    imu_int_frame: 200
+  laserMapping:
+    cam_height: 512
+    cam_model: Equirectangular
+    cam_width: 1024
+    lidar_topics:
+    - /hesai/pandar
+    primary_from_lidar0:
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    valid_mask: ''
+  preprocess:
+    blind: 0.6
+    filter_size_surf: 0.1
+    hilti_en: false
+    lidar_type: 5
+    point_filter_num: 1
+    scan_line: 32
+  time_offset:
+    exposure_time_init: 0.0
+    img_time_offset: 0.0
+    imu_time_offset: 0.0
+  vio:
+    img_point_cov: 1000
+    outlier_threshold: 500
+mapping_parameters:
+  width: 1024
+  height: 512
+  fx: 162.97466172610083
+  fy: 162.97466172610083
+  cx: 512.0
+  cy: 256.0
+  metric_mask_path: ''
+  body_filter:
+    axis_camera:
+    - -0.5418468607651225
+    - 0.6656773790986147
+    - -0.5131038943869204
+    axis_lidar:
+    - 0.5316352039888741
+    - 0.5151108647880217
+    - -0.672327901292996
+    dap_height_m: 1.6
+    dap_radius_m: 0.8
+    height_m: 0.3
+    mapping_only: true
+    origin_lidar:
+    - -0.053940122012000005
+    - -0.052263549682
+    - 0.068214912699
+    radius_m: 0.3
+    shape: cylinder

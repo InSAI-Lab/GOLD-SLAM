@@ -1,0 +1,283 @@
+// GOLD-SLAM adaptation (2026-10-24); original notices and license preserved.
+
+/*
+ * Gaussian-LIC: Real-Time Photo-Realistic SLAM with Gaussian Splatting and LiDAR-Inertial-Camera Fusion
+ * Copyright (C) 2025 Xiaolei Lang
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+#pragma once
+
+#include <vector>
+
+#include <torch/torch.h>
+
+#include <fused-ssim/ssim.h>
+
+namespace loss_utils
+{
+
+inline torch::Tensor l1_loss(torch::Tensor &network_output, torch::Tensor &gt)
+{
+    return torch::abs(network_output - gt).mean();
+}
+
+inline torch::Tensor masked_l1_loss(
+    torch::Tensor &network_output, torch::Tensor &gt, torch::Tensor &mask)
+{
+    auto valid = mask.unsqueeze(0).expand_as(network_output);
+    return torch::abs(network_output - gt).masked_select(valid).mean();
+}
+
+// Apply latitude weights to per-pixel errors before normalization.
+inline torch::Tensor latitude_weights(int height, int width, const torch::TensorOptions& options)
+{
+    auto latitude = (torch::arange(height, options) / height - .5) * M_PI;
+    return torch::cos(latitude).clamp_min(0).unsqueeze(1).expand({height, width});
+}
+
+inline torch::Tensor weighted_l1_loss(
+    const torch::Tensor& image, const torch::Tensor& target,
+    const torch::Tensor& weights, const torch::Tensor& mask = torch::Tensor())
+{
+    auto error = torch::abs(image - target) * weights;
+    return mask.defined() ? error.masked_select(mask.expand_as(error)).mean() : error.mean();
+}
+
+inline torch::Tensor psnr(torch::Tensor &img1, torch::Tensor &img2)
+{
+    auto mse = torch::pow(img1 - img2, 2).mean();
+    return 10.0f * torch::log10(1.0f / mse);
+}
+
+inline torch::Tensor masked_psnr(
+    torch::Tensor &img1, torch::Tensor &img2, torch::Tensor &mask)
+{
+    auto valid = mask.unsqueeze(0).expand_as(img1);
+    auto squared_error = torch::pow(img1 - img2, 2).masked_select(valid);
+    auto mse = squared_error.mean();
+    return 10.0f * torch::log10(1.0f / mse);
+}
+
+inline torch::Tensor ws_psnr(
+    const torch::Tensor& image, const torch::Tensor& target,
+    const torch::Tensor& mask = torch::Tensor())
+{
+    const auto height = image.size(1), width = image.size(2);
+    auto latitude = (.5 - (torch::arange(height, image.options()) + .5) / height) * M_PI;
+    auto weights = torch::cos(latitude).unsqueeze(1).expand({height, width});
+    if (mask.defined()) weights = weights * mask.to(image.options());
+    auto squared_error = (image - target).square().mean(0);
+    auto mse = (squared_error * weights).sum() / weights.sum();
+    return -10.0f * torch::log10(mse);
+}
+
+inline torch::Tensor psnr_gaussian_splatting(torch::Tensor &img1, torch::Tensor &img2)
+{
+    auto mse = torch::pow(img1 - img2, 2).view({img1.size(0) , -1}).mean(1, /*keepdim=*/true);
+    return 20.0f * torch::log10(1.0f / torch::sqrt(mse)).mean();
+}
+
+inline torch::Tensor gaussian(
+    int window_size,
+    float sigma,
+    torch::DeviceType device_type = torch::kCUDA)
+{
+    std::vector<float> gauss_values(window_size);
+    for (int x = 0; x < window_size; ++x) {
+        int temp = x - window_size / 2;
+        gauss_values[x] = std::exp(-temp * temp / (2.0f * sigma * sigma));
+    }
+    torch::Tensor gauss = torch::tensor(
+        gauss_values,
+        torch::TensorOptions().device(device_type));
+    return gauss / gauss.sum();
+}
+
+inline torch::autograd::Variable create_window(
+    int window_size,
+    int64_t channel,
+    torch::DeviceType device_type = torch::kCUDA)
+{
+    auto _1D_window = gaussian(window_size, 1.5f, device_type).unsqueeze(1);
+    auto _2D_window = _1D_window.mm(_1D_window.t()).to(torch::kFloat).unsqueeze(0).unsqueeze(0);
+    auto window = torch::autograd::Variable(_2D_window.expand({channel, 1, window_size, window_size}).contiguous());
+    return window;
+}
+
+/*ssim*/
+
+inline torch::Tensor _ssim(
+    torch::Tensor &img1,
+    torch::Tensor &img2,
+    torch::autograd::Variable &window,
+    int window_size,
+    int64_t channel,
+    bool size_average = true,
+    const torch::Tensor& mask = torch::Tensor())
+{
+    int window_size_half = window_size / 2;
+    auto mu1 = torch::nn::functional::conv2d(img1, window, torch::nn::functional::Conv2dFuncOptions().padding(window_size_half).groups(channel));
+    auto mu2 = torch::nn::functional::conv2d(img2, window, torch::nn::functional::Conv2dFuncOptions().padding(window_size_half).groups(channel));
+
+    auto mu1_sq = mu1.pow(2);
+    auto mu2_sq = mu2.pow(2);
+    auto mu1_mu2 = mu1 * mu2;
+
+    auto sigma1_sq = torch::nn::functional::conv2d(img1 * img1, window, torch::nn::functional::Conv2dFuncOptions().padding(window_size_half).groups(channel))
+                    - mu1_sq;
+    auto sigma2_sq = torch::nn::functional::conv2d(img2 * img2, window, torch::nn::functional::Conv2dFuncOptions().padding(window_size_half).groups(channel))
+                    - mu2_sq;
+    auto sigma12 = torch::nn::functional::conv2d(img1 * img2, window, torch::nn::functional::Conv2dFuncOptions().padding(window_size_half).groups(channel))
+                    - mu1_mu2;
+
+    auto C1 = 0.01 * 0.01;
+    auto C2 = 0.03 * 0.03;
+
+    auto ssim_map = ((2 * mu1_mu2 + C1) * (2 * sigma12 + C2)) / ((mu1_sq + mu2_sq + C1) * (sigma1_sq + sigma2_sq + C2));
+
+    if (size_average)
+    {
+        if (mask.defined())
+        {
+            auto weights = mask.to(ssim_map.device()).to(ssim_map.dtype())
+                .unsqueeze(0).expand_as(ssim_map);
+            return (ssim_map * weights).sum() / weights.sum().clamp_min(1.0f);
+        }
+        return ssim_map.mean();
+    }
+    else
+        return ssim_map.mean(1).mean(1).mean(1);
+}
+
+inline torch::Tensor ssim_masked(
+    torch::Tensor &img1, torch::Tensor &img2, torch::Tensor &mask,
+    torch::DeviceType device_type = torch::kCUDA, int window_size = 11)
+{
+    auto channel = img1.size(-3);
+    auto window = create_window(window_size, channel, device_type).type_as(img1);
+    return _ssim(img1, img2, window, window_size, channel, true, mask);
+}
+
+inline torch::Tensor ssim(
+    torch::Tensor &img1,
+    torch::Tensor &img2,
+    torch::DeviceType device_type = torch::kCUDA,
+    int window_size = 11,
+    bool size_average = true)
+{
+    auto channel = img1.size(-3);
+    auto window = create_window(window_size, channel, device_type);
+
+    window = window.type_as(img1);
+
+    return _ssim(img1, img2, window, window_size, channel, size_average);
+}
+
+const float C1 = std::pow(0.01, 2);
+const float C2 = std::pow(0.03, 2);
+
+/*fused-ssim*/
+
+class FusedSSIMMap : public torch::autograd::Function<FusedSSIMMap> 
+{
+public:
+    static torch::Tensor forward(torch::autograd::AutogradContext *ctx, float C1, float C2, 
+                                 torch::Tensor& img1, torch::Tensor& img2) 
+    {
+        std::string padding = "same";
+        bool train = true;
+
+        auto result = fusedssim(C1, C2, img1, img2, train);
+        torch::Tensor ssim_map = std::get<0>(result);
+        torch::Tensor dm_dmu1 = std::get<1>(result);
+        torch::Tensor dm_dsigma1_sq = std::get<2>(result);
+        torch::Tensor dm_dsigma12 = std::get<3>(result);
+
+        if (padding == "valid") 
+        {
+            ssim_map = ssim_map.slice(2, 5, -5).slice(3, 5, -5);
+        }
+
+        ctx->save_for_backward({img1.detach(), img2, dm_dmu1, dm_dsigma1_sq, dm_dsigma12});
+        ctx->saved_data["C1"] = C1;
+        ctx->saved_data["C2"] = C2;
+        ctx->saved_data["padding"] = padding;
+
+        return ssim_map;
+    }
+
+    static torch::autograd::variable_list backward(torch::autograd::AutogradContext *ctx, torch::autograd::variable_list grad_output) 
+    {
+        auto saved = ctx->get_saved_variables();
+        torch::Tensor img1 = saved[0];
+        torch::Tensor img2 = saved[1];
+        torch::Tensor dm_dmu1 = saved[2];
+        torch::Tensor dm_dsigma1_sq = saved[3];
+        torch::Tensor dm_dsigma12 = saved[4];
+
+        float C1 = static_cast<float>(ctx->saved_data["C1"].toDouble());
+        float C2 = static_cast<float>(ctx->saved_data["C2"].toDouble());
+        std::string padding = ctx->saved_data["padding"].toStringRef();
+
+        torch::Tensor dL_dmap = grad_output[0];
+        if (padding == "valid") 
+        {
+            dL_dmap = torch::zeros_like(img1);
+            dL_dmap.slice(2, 5, -5).slice(3, 5, -5) = grad_output[0];
+        }
+
+        torch::Tensor grad = fusedssim_backward(C1, C2, img1, img2, dL_dmap, dm_dmu1, dm_dsigma1_sq, dm_dsigma12);
+
+        return {torch::Tensor(), torch::Tensor(), grad, torch::Tensor(), torch::Tensor(), torch::Tensor()};
+    }
+};
+
+inline torch::Tensor fused_ssim(torch::Tensor& img1, torch::Tensor& img2) 
+{    
+    torch::Tensor map = FusedSSIMMap::apply(C1, C2, img1, img2);
+    return map.mean();
+}
+
+inline torch::Tensor fused_ssim_masked(
+    torch::Tensor& img1, torch::Tensor& img2, torch::Tensor& mask)
+{
+    torch::Tensor map = FusedSSIMMap::apply(C1, C2, img1, img2);
+    auto weights = mask.to(map.device()).to(map.dtype())
+        .unsqueeze(0).unsqueeze(0).expand_as(map);
+    return (map * weights).sum() / weights.sum().clamp_min(1.0f);
+}
+
+// Wrap longitude and retain vertical padding.
+inline torch::Tensor fused_ssim_erp(
+    const torch::Tensor& img1, const torch::Tensor& img2,
+    const torch::Tensor& mask = torch::Tensor(),
+    const torch::Tensor& latitude_weights = torch::Tensor())
+{
+    auto wrap = [](const torch::Tensor& image) {
+        return torch::cat({image.slice(3, image.size(3) - 5), image,
+                           image.slice(3, 0, 5)}, 3).contiguous();
+    };
+    auto wrapped1 = wrap(img1), wrapped2 = wrap(img2);
+    auto map = FusedSSIMMap::apply(C1, C2, wrapped1, wrapped2);
+    map = map.slice(3, 5, 5 + img1.size(3));
+    // Return one minus weighted DSSIM so perfect reconstruction still scores one.
+    if (latitude_weights.defined()) map = 1 - (1 - map) * latitude_weights;
+    if (!mask.defined()) return map.mean();
+    auto weights = mask.to(map.options()).unsqueeze(0).unsqueeze(0).expand_as(map);
+    return (map * weights).sum() / weights.sum().clamp_min(1.0f);
+}
+
+}

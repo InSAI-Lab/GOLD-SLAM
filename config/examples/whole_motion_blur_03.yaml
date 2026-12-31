@@ -1,0 +1,5 @@
+dataset: config/datasets/whole.yaml
+input:
+  bag: data/WHOLE/motion_blur_03/sensors.bag
+output:
+  directory: output/motion_blur_03

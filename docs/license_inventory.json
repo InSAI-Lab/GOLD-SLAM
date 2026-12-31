@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "independent_files": [
+    {
+      "path": "src/frontend/include/blind_direct.h",
+      "license": "GPL-2.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/frontend/include/blind_rgb.h",
+      "license": "GPL-2.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/frontend/include/erp_camera.h",
+      "license": "GPL-2.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/frontend/include/lidar_support.h",
+      "license": "GPL-2.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/frontend/include/supported_photometric.h",
+      "license": "GPL-2.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/frontend/src/blind_rgb.cpp",
+      "license": "GPL-2.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/mapping/src/cost_timer.h",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/mapping/src/daeo_diagnostics.h",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/mapping/src/diagnostic_output.h",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/mapping/src/embedded_depth.h",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/mapping/src/export.cpp",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/mapping/src/input_queue.h",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/mapping/src/keyframe_sampling.h",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/input/gs_bridge.h",
+      "license": "GPL-2.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "src/input/offline.cpp",
+      "license": "GPL-2.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "python/gold_slam/__init__.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "python/gold_slam/cli.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "python/gold_slam/config.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "python/gold_slam/runtime.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "python/gold_slam/transport.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "tools/build.sh",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "tools/gold",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "tools/setup_models.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "tests/test_config.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "tests/test_runtime.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "depth_estimation/worker.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "depth_estimation/setup.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "depth_estimation/backend.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
+      "path": "tests/test_licenses.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM license notice tests."
+    },
+    {
+      "path": "python/gold_slam/output.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM output publication and retention."
+    },
+    {
+      "path": "tests/test_output.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM output publication and retention."
+    },
+    {
+      "path": "python/gold_slam/trajectory.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM trajectory visualization and verification."
+    },
+    {
+      "path": "tests/test_trajectory.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM trajectory visualization and verification."
+    },
+    {
+      "path": "python/gold_slam/console.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM terminal progress reporting and tests."
+    },
+    {
+      "path": "tests/test_console.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM terminal progress reporting and tests."
+    },
+    {
+      "path": "src/input/gs_stream.h",
+      "license": "GPL-2.0-or-later",
+      "scope": "GOLD-SLAM one-way acknowledged observation pipeline and verification."
+    },
+    {
+      "path": "python/gold_slam/pipeline.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM one-way acknowledged observation pipeline and verification."
+    },
+    {
+      "path": "tests/test_pipeline.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM one-way acknowledged observation pipeline and verification."
+    }
+  ],
+  "restored_notices": [
+    {
+      "path": "src/mapping/src/fused-ssim/LICENSE",
+      "sha256": "a8c94695b2966b09b4b89c785b62c0fa9d84f33fc29e070abbf70f1ab24f4a80",
+      "source_url": "https://github.com/rahul-goel/fused-ssim/blob/35ff3b8e72b357029d3709a71d40cc8df9128c46/LICENSE",
+      "upstream_blob": "541f73944912fde14ffb971f22ba516042b95ab7"
+    },
+    {
+      "path": "src/mapping/src/lpips/lpipsPyTorch/LICENSE",
+      "sha256": "d2a45cce6c924be3d58df21c2b192228069f28f1b2133221828171116cba695c",
+      "source_url": "https://github.com/S-aiueo32/lpips-pytorch/blob/016e0ae19ceff83450590738948941a7eb9b95b7/LICENSE",
+      "upstream_blob": "65f8e1697a1d175c808db4813f9f1f3256ebabdf"
+    },
+    {
+      "path": "src/mapping/src/lpips/PERCEPTUALSIMILARITY_LICENSE",
+      "sha256": "59d091d66b48f09a8a5107216f2007d9e775ffb4cc467a25733ec25f7c5c8fa1",
+      "source_url": "https://github.com/richzhang/PerceptualSimilarity/blob/master/LICENSE",
+      "upstream_blob": "e269c6bdc77eecf327fd72b156b7ec3b6434066c"
+    },
+    {
+      "path": "LICENSES/Graphdeco-Gaussian-Splatting.txt",
+      "sha256": "cd5c95b3cfff3acc1bd412420c770f88809331c3db6872df11a970147aa8e81f",
+      "source_url": "https://github.com/graphdeco-inria/diff-gaussian-rasterization/blob/59f5f77e3ddbac3ed9db93ec2cfe99ed6c5d121d/LICENSE.md",
+      "upstream_blob": "c869e695fa63bfde6f887d63a24a2a71f03480ac"
+    }
+  ],
+  "components": [
+    {
+      "id": "fast_livo2",
+      "path": "src/frontend",
+      "upstream": "https://github.com/hku-mars/FAST-LIVO2",
+      "revision": "0d2c0346107b75b59934975adec9a6eeeb913c64",
+      "declared_license": "GPLv2; upstream does not expressly grant later versions in its project notice",
+      "license_file": "src/frontend/LICENSE"
+    },
+    {
+      "id": "gaussian_lic",
+      "path": "src/mapping",
+      "upstream": "https://github.com/APRIL-ZJU/Gaussian-LIC",
+      "revision": "793b9bcb5dfdf8d114f3626b010c7fdb9df04740",
+      "declared_license": "GPL-3.0-or-later in original file notices; embedded dependencies have separate terms",
+      "license_file": "LICENSES/GPL-3.0.txt"
+    },
+    {
+      "id": "vikit",
+      "path": "third_party/rpg_vikit",
+      "upstream": "https://github.com/xuankuzcr/rpg_vikit",
+      "revision": "6c886c8e5d83997806e00294826d528cea3581dd",
+      "declared_license": "GPLv3 package metadata; dvo robust_cost explicitly GPL-3.0-or-later; Python package has separate notices"
+    },
+    {
+      "id": "fused_ssim",
+      "path": "src/mapping/src/fused-ssim",
+      "upstream": "https://github.com/rahul-goel/fused-ssim",
+      "revision": "35ff3b8e72b357029d3709a71d40cc8df9128c46",
+      "declared_license": "MIT",
+      "license_file": "src/mapping/src/fused-ssim/LICENSE",
+      "author": "Rahul Goel",
+      "modifications": "Gaussian-LIC renames multiply_shared_mem to multiply_shared_mem2 in ssim.cu."
+    },
+    {
+      "id": "lpips_pytorch",
+      "path": "src/mapping/src/lpips/lpipsPyTorch",
+      "upstream": "https://github.com/S-aiueo32/lpips-pytorch",
+      "revision": "016e0ae19ceff83450590738948941a7eb9b95b7",
+      "declared_license": "BSD-2-Clause",
+      "license_file": "src/mapping/src/lpips/lpipsPyTorch/LICENSE",
+      "author": "Sou Uchida",
+      "modifications": "Gaussian-LIC adapts device placement and torchvision calls in networks.py."
+    },
+    {
+      "id": "perceptual_similarity",
+      "path": "downloaded LPIPS evaluation weights",
+      "upstream": "https://github.com/richzhang/PerceptualSimilarity",
+      "declared_license": "BSD-2-Clause repository notice; separately obtained torchvision model assets retain their own terms",
+      "license_file": "src/mapping/src/lpips/PERCEPTUALSIMILARITY_LICENSE"
+    },
+    {
+      "id": "graphdeco",
+      "path": "src/mapping/src/rasterizer and src/mapping/src/simple-knn",
+      "upstream": "https://github.com/graphdeco-inria/diff-gaussian-rasterization",
+      "revision": "59f5f77e3ddbac3ed9db93ec2cfe99ed6c5d121d",
+      "declared_license": "Gaussian-Splatting license for non-commercial research and evaluation where indicated by the source notices",
+      "license_file": "LICENSES/Graphdeco-Gaussian-Splatting.txt"
+    },
+    {
+      "id": "dap",
+      "path": "depth_estimation/DAP",
+      "upstream": "https://github.com/Insta360-Research-Team/DAP",
+      "revision": "595492dba4eabf741aaa549f87c767facb82275b",
+      "declared_license": "CC-BY-NC-4.0 source and weights repository notices",
+      "license_file": "LICENSES/DAP-CC-BY-NC-4.0.txt",
+      "weights_revision": "841dee1c335dd1b835903cfd2051cdcf3262eeda",
+      "weights_license_url": "https://huggingface.co/Insta360-Research/DAP-weights/blob/841dee1c335dd1b835903cfd2051cdcf3262eeda/LICENSE"
+    },
+    {
+      "id": "livox_messages",
+      "path": "third_party/livox_messages",
+      "upstream": "https://github.com/Livox-SDK/livox_ros_driver",
+      "declared_license": "MIT",
+      "license_file": "third_party/livox_messages/LICENSE.txt"
+    },
+    {
+      "id": "tinyply",
+      "path": "src/mapping/src/tinyply.h",
+      "upstream": "https://github.com/ddiakopoulos/tinyply",
+      "declared_license": "Public-domain dedication with fallback permission in the file; retained unchanged",
+      "license_file": "LICENSES/tinyply.txt"
+    }
+  ]
+}
