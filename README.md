@@ -14,6 +14,8 @@
 
 GOLD-SLAM combines panoramic images, LiDAR, and IMU measurements to estimate camera poses and reconstruct scenes with 3D Gaussians. The frontend tracks visual features beyond the LiDAR field of view. The mapper uses measured depth to guide Gaussian insertion and pruning.
 
+With optimizations adapted from [InstantGS](https://github.com/jonggul2/InstantGS), **GOLD-SLAM++** reached **4.12× GOLD-SLAM’s online mapping throughput** across 37 sequences (mean PSNR 25.18 → 24.63 dB, depth L1 1.425 → 1.444 m).
+
 ## Video
 
 https://github.com/user-attachments/assets/066ef3c1-db08-4e02-b15a-578a183a9527
