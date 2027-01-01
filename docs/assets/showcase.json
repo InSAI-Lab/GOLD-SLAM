@@ -2,20 +2,6 @@
   "description": "Panoramic fly-throughs of the final GOLD-SLAM v2 maps. Insets show held-out views and PSNR in dB. Playback speeds refer to the recorded trajectories.",
   "scenes": [
     {
-      "id": "outdoor_03",
-      "label": "WHOLE · outdoor_03",
-      "speed": 6,
-      "duration_s": 26.8,
-      "frames": 268,
-      "fps": 10,
-      "file": "showcase/outdoor_03.webp",
-      "width": 640,
-      "height": 320,
-      "loop": 0,
-      "sha256": "b80b8443315bcc7705993b4cd1223e4fe652c37d524d9fc8ec155f8893c6a596",
-      "bytes": 4991482
-    },
-    {
       "id": "christchurch03",
       "label": "Oxford Spires · ChristChurch03",
       "speed": 7,
@@ -28,6 +14,20 @@
       "loop": 0,
       "sha256": "ea9caad3c66a9ee73fd2e8ad63a5a15988223d76c0f2cc2356cd70c22d8fe4d6",
       "bytes": 5381524
+    },
+    {
+      "id": "night_03",
+      "label": "WHOLE · night_03",
+      "speed": 7,
+      "duration_s": 40.8,
+      "frames": 408,
+      "fps": 10,
+      "file": "showcase/night_03.webp",
+      "width": 640,
+      "height": 320,
+      "loop": 0,
+      "sha256": "324c940dba143b49deb0ef3e6dcda5b81a8e69578e10e13aabd4279065a9e6e7",
+      "bytes": 4957536
     },
     {
       "id": "motion_blur_03",
@@ -44,18 +44,18 @@
       "bytes": 1928578
     },
     {
-      "id": "night_03",
-      "label": "WHOLE · night_03",
+      "id": "garage_02",
+      "label": "WHOLE · garage_02",
       "speed": 7,
-      "duration_s": 40.8,
-      "frames": 408,
+      "duration_s": 51.5,
+      "frames": 515,
       "fps": 10,
-      "file": "showcase/night_03.webp",
+      "file": "showcase/garage_02.webp",
       "width": 640,
       "height": 320,
       "loop": 0,
-      "sha256": "324c940dba143b49deb0ef3e6dcda5b81a8e69578e10e13aabd4279065a9e6e7",
-      "bytes": 4957536
+      "sha256": "39aba7568e18bff90a51d390060bc0a064b82090a1c12dc82ce7fc0e6b5c4c41",
+      "bytes": 7874106
     },
     {
       "id": "indoor_02",

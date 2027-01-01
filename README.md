@@ -22,21 +22,17 @@ https://github.com/user-attachments/assets/066ef3c1-db08-4e02-b15a-578a183a9527
 
 ## Reconstruction demos
 
-<p align="center"><strong>WHOLE · outdoor_03</strong><br>
-<img src="docs/assets/showcase/outdoor_03.webp" width="640" alt="GOLD-SLAM reconstruction of WHOLE · outdoor_03"></p>
-
 <p align="center"><strong>Oxford Spires · ChristChurch03</strong><br>
 <img src="docs/assets/showcase/christchurch03.webp" width="640" alt="GOLD-SLAM reconstruction of Oxford Spires · ChristChurch03"></p>
+
+<p align="center"><strong>WHOLE · night_03</strong><br>
+<img src="docs/assets/showcase/night_03.webp" width="640" alt="GOLD-SLAM reconstruction of WHOLE · night_03"></p>
 
 <p align="center"><strong>WHOLE · motion_blur_03</strong><br>
 <img src="docs/assets/showcase/motion_blur_03.webp" width="640" alt="GOLD-SLAM reconstruction of WHOLE · motion_blur_03"></p>
 
-<details>
-<summary><strong>WHOLE · night_03</strong></summary>
-
-<p align="center"><img src="docs/assets/showcase/night_03.webp" width="640" alt="GOLD-SLAM reconstruction of WHOLE · night_03"></p>
-
-</details>
+<p align="center"><strong>WHOLE · garage_02</strong><br>
+<img src="docs/assets/showcase/garage_02.webp" width="640" alt="GOLD-SLAM reconstruction of WHOLE · garage_02"></p>
 
 <details>
 <summary><strong>WHOLE · indoor_02</strong></summary>
