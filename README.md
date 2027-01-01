@@ -14,7 +14,7 @@
 
 GOLD-SLAM combines panoramic images, LiDAR, and IMU measurements to estimate camera poses and reconstruct scenes with 3D Gaussians. The frontend tracks visual features beyond the LiDAR field of view. The mapper uses measured depth to guide Gaussian insertion and pruning.
 
-With optimizations adapted from [InstantGS](https://github.com/jonggul2/InstantGS), **GOLD-SLAM++** reached **4.12× GOLD-SLAM’s online mapping throughput** across 37 sequences (mean PSNR 25.18 → 24.63 dB, depth L1 1.425 → 1.444 m).
+**v1** contains the implementation used in the paper. See [GOLD-SLAM v2](https://github.com/InSAI-Lab/GOLD-SLAM/tree/main) for the latest version.
 
 ## Video
 
@@ -52,7 +52,7 @@ Use a Linux x86-64 host with an NVIDIA GPU and a driver compatible with CUDA 12.
 On the host, clone the repository and start the container.
 
 ```bash
-git clone https://github.com/InSAI-Lab/GOLD-SLAM.git
+git clone --branch v1 https://github.com/InSAI-Lab/GOLD-SLAM.git
 cd GOLD-SLAM
 cp .env.example .env
 # Set GOLD_DATA_DIR in .env to mount your dataset directory at /datasets/shared.
