@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Prepare the exact upstream files required by the GOLD-SLAM build."""
+"""Prepare the exact upstream files required by the GOLD-SLAM v2 build."""
 import hashlib
 import json
 from pathlib import Path

@@ -126,5 +126,27 @@
       "vikit_ros/package.xml": "52424cae1abfa5e5c7ad0109e636c1c287473a132a6fdd31bbd2629d2e78054f",
       "vikit_ros/src/output_helper.cpp": "fd8634c00a3b9a487b0b68ad045806af9ff4023c84fd1cf8a0e49fa9e4e63f7b"
     }
+  },
+  {
+    "repo": "InSAI-Lab/GOLD-SLAM",
+    "revision": "23ef568fbf2cfc0f2456b5a32dc9dc227eefcac5",
+    "destination": "src/mapping",
+    "subdir": "src/mapping",
+    "files": {
+      "src/rasterizer/cuda_rasterizer/adam.cu": "a73ca5c6df191811429a9c1e77f9cbdfec1f5c375c6c0e863d2ebe78b4100145",
+      "src/rasterizer/cuda_rasterizer/backward.cu": "7e93c58a64db9888afe38700c2b8db5b00898f98213f5f0c0a47baa8f8320bfc",
+      "src/rasterizer/cuda_rasterizer/backward.h": "fc8ae3eb4b2b09d5c15c740a83f41f6096bae57c8d444f039e87b05a52531349",
+      "src/rasterizer/cuda_rasterizer/forward.cu": "7275553de8bea7bf3738369fc23d932dcc54da86371f736caa7f1ef409dcb8d4",
+      "src/rasterizer/cuda_rasterizer/forward.h": "be479cc99a7a5afd06fc7c4a7b71459793d493ce9bdb32e0e15d587eb79361a2",
+      "src/rasterizer/cuda_rasterizer/rasterizer.h": "8663a4003a6800317b89e5d6cf938012748b036eff388fb39e14a69c48223e2b",
+      "src/rasterizer/cuda_rasterizer/rasterizer_impl.cu": "e73aeb357898d01fe4b974e687a7e56abd7d4fdbe3b0faa6141debf22ef7fe35",
+      "src/rasterizer/rasterize_points.cu": "7c85797026803e5ea08f4c32c607f166f78ff7aecafeee505ff68475fcfea860",
+      "src/rasterizer/rasterize_points.h": "d96394f82bb3641354b66880d2ae1bd80dac512587b2b08d77f3d1b73db719f7",
+      "src/rasterizer/rasterizer.cpp": "2db4922c375e81e877a5fefa18118615d6ec457c38516e9d373f5a33a1842d08",
+      "src/rasterizer/rasterizer.h": "d6a1834b4039f142e3e71a6ca22e6a6e550ea38adb8a3ade45927bdf1d51e8a5",
+      "src/rasterizer/renderer.cpp": "b955edea41098c3a8c5c218854d45fdb3f84610d8efa4bc2e9063239b3833d5f",
+      "src/rasterizer/renderer.h": "aa649ad2908187a681c94151f2a698c1823d62867b293787a3eb9f93ebd0a8b8"
+    },
+    "patch": "tools/gold-renderer.patch"
   }
 ]

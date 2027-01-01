@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Convert an M2DGR ROS1 bag into a compact GOLD-SLAM ERP bag."""
+"""Convert an M2DGR ROS1 bag into a compact GOLD-SLAM v2 ERP bag."""
 
 from __future__ import annotations
 

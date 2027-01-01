@@ -1,6 +1,26 @@
 # Dataset preparation
 
-Complete the [installation](../README.md#installation) and run these commands from the repository root inside the container. Use `/datasets/shared` for data mounted through `GOLD_DATA_DIR`.
+Complete the [installation](../README.md#installation) and run these commands from the repository root inside the container. To mount an existing dataset directory at `/datasets/shared`, set `GOLD_DATA_DIR` in `.env` on the host before starting Docker Compose.
+
+## WHOLE
+
+### Run motion_blur_03
+
+Download the sensor bag, verify its checksum and run the [benchmark profile](../config/examples/whole_motion_blur_03_benchmark.yaml).
+
+```bash
+mkdir -p data/WHOLE/motion_blur_03
+curl --fail --location --retry 5 --continue-at - \
+  https://huggingface.co/datasets/InSAI-Lab/WHOLE/resolve/main/motion_blur_03/sensors.bag \
+  --output data/WHOLE/motion_blur_03/sensors.bag
+printf '%s\n' '1067be0494f970c0a1582cbd8b8fc0e4ccb06bd42baa7b494339a17e88de88d7  data/WHOLE/motion_blur_03/sensors.bag' \
+  | sha256sum --check --strict
+
+tools/gold doctor --config config/examples/whole_motion_blur_03_benchmark.yaml
+tools/gold run --config config/examples/whole_motion_blur_03_benchmark.yaml
+```
+
+## Converting other datasets
 
 All four converters default to 1024 × 512 BGR panoramas sampled at approximately 10 Hz. Selected images retain their original sensor timestamps. `--max-frames 100` prepares a short prefix; omit it to prepare the complete input bag. The output directory must be empty. LiDAR and IMU are retained, including their initialization prefix and a short trailing margin for bounded runs.
 
@@ -29,7 +49,21 @@ curl --fail --location --retry 5 \
   --output data/raw/exp14/exp14_basement_2_imu.txt
 ```
 
-Use the [Exp14 example](../README.md#hilti-oxford-2022--exp14) to convert and replay the bag. For a short run, add `--max-frames 107` to the converter and set its output directory to `data_prepared/exp14_short`. Pass the generated `run.yaml` to the run commands.
+### Run Exp14
+
+Convert the full sequence and run the [benchmark profile](../config/examples/hilti_exp14_benchmark.yaml).
+
+```bash
+python scripts/prepare_hilti.py \
+  --source-bag data/raw/exp14/exp14_basement_2.bag \
+  --calibration-dir data/raw/exp14/calibration \
+  --ground-truth data/raw/exp14/exp14_basement_2_imu.txt \
+  --output-dir data_prepared/exp14
+tools/gold doctor --config config/examples/hilti_exp14_benchmark.yaml
+tools/gold run --config config/examples/hilti_exp14_benchmark.yaml
+```
+
+For a short run, add `--max-frames 107` to the converter and set its output directory to `data_prepared/exp14_short`. Pass the generated `run.yaml` to the run commands.
 
 The converter synchronizes the five monochrome cameras with LiDAR, projects their images into the cam0-oriented panorama, and masks unobserved directions.
 

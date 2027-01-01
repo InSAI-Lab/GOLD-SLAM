@@ -1,0 +1,15 @@
+# Use the coordinate frame and output settings of the 37-sequence benchmark.
+dataset: data_prepared/exp14/dataset.yaml
+input:
+  bag: data_prepared/exp14/input.bag
+output:
+  directory: output/hilti_exp14_benchmark
+  map_format: bin
+  keep_intermediates: true
+frontend_parameters:
+  uav:
+    gravity_align_en: false
+trajectory_visualization:
+  enabled: false
+runtime:
+  seed: 1

@@ -47,6 +47,14 @@ int evaluate(int argc,char** argv) {
         const char* weights=std::getenv("GOLD_LPIPS_WEIGHTS");TORCH_CHECK(weights,"Missing LPIPS weights path");
         perceptual=torch::jit::load(weights,torch::kCUDA);perceptual.eval();
     }
+    const bool count_blends=gold_evaluation::flag("GOLD_EVAL_BLEND_COUNTS");
+    std::ofstream blends;
+    torch::Tensor contributions;
+    if (count_blends) {
+        blends.open(output/"blends.csv");
+        blends<<"frame_index,split,blends,valid_pixels\n";
+        contributions=torch::empty({3,height,width},bg.options());
+    }
     std::ofstream scores(output/"per_frame.csv");scores<<"frame_index,split";
     if(options.psnr)scores<<",psnr_db";if(options.ssim)scores<<",ssim";if(options.lpips)scores<<",lpips";
     if(options.depth)scores<<",depth_l1_m,depth_pixels";scores<<'\n'<<std::setprecision(12);
@@ -63,7 +71,9 @@ int evaluate(int argc,char** argv) {
         auto view=sample[3].cuda(),projection=sample[4].cuda(),camera=sample[5].cuda();
         GaussianRasterizationSettings raster_settings(height,width,f[0],f[1],f[2],f[3],f[4],f[5],bg,1,
             view,projection,degree,camera,false,false,!options.rgb(),0,true);
-        raster_settings.valid_mask_=mask;raster_settings.normalize_depth_gradient_=normalized;
+        // Render the full panorama. Only scores are restricted to observed rays.
+        raster_settings.normalize_depth_gradient_=normalized;
+        if (count_blends) raster_settings.visibility_weights_=contributions;
         torch::Tensor ground_truth;
         if(options.rgb()) {
             auto png=sample[0].contiguous();TORCH_CHECK(png.numel()>0,"Missing RGB observation");
@@ -78,6 +88,24 @@ int evaluate(int argc,char** argv) {
         auto pkg=rasterizer.forward(parameters[0],torch::zeros_like(parameters[0]),alpha,parameters[1],parameters[2],empty,scale,rotation,empty);
         torch::cuda::synchronize();render_seconds+=std::chrono::duration<double>(Clock::now()-render_begin).count();
         auto metric_begin=Clock::now();auto image=std::get<0>(pkg).clamp(0,1),depth=std::get<2>(pkg).reshape({height,width});
+        if (count_blends) {
+            const auto used=contributions[0].masked_select(mask);
+            blends<<frame<<','<<split<<','<<used.sum(torch::kLong).item<int64_t>()<<','<<used.numel()<<'\n';
+            TORCH_CHECK(blends,"Failed to write blend counts");
+        }
+        // Optional full-frame previews use the same camera as the metrics
+        // below. The normal evaluation path performs no image readback.
+        if (options.rgb() && split=="test" && gold_evaluation::flag("GOLD_EVAL_PREVIEWS")) {
+            auto save=[&](torch::Tensor data, const std::string& suffix) {
+                auto bytes=data.mul(255).round().to(torch::kUInt8).permute({1,2,0}).contiguous().cpu();
+                cv::Mat rgb(height,width,CV_8UC3,bytes.data_ptr<uint8_t>()),bgr;
+                cv::cvtColor(rgb,bgr,cv::COLOR_RGB2BGR);
+                TORCH_CHECK(cv::imwrite((output/(frame+suffix)).string(),bgr,
+                    {cv::IMWRITE_JPEG_QUALITY,95}),"Preview write failed");
+            };
+            save(image,"-render.jpg");
+            save(ground_truth,"-rgb.jpg");
+        }
         scores<<frame<<','<<split;
         if(options.psnr)scores<<','<<loss_utils::masked_psnr(image,ground_truth,mask).item<double>();
         if(options.ssim || options.lpips) {

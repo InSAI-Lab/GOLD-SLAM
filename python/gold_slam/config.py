@@ -2,7 +2,7 @@
 # Developer: Weicong Zhang <2012303830@qq.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""GOLD-SLAM configuration: defaults < dataset configuration < run overrides."""
+"""GOLD-SLAM v2 configuration: defaults < dataset configuration < run overrides."""
 from copy import deepcopy
 from pathlib import Path
 import json, os, math
@@ -108,6 +108,11 @@ def load(path, input_mode=None):
     if input_mode is not None:config['runtime']['input_mode']=input_mode
     if config['runtime']['input_mode'] not in ('sequential','latest'):
         raise ValueError('runtime.input_mode must be sequential or latest')
+    warmup=config['input']['mapping_warmup_frames']
+    if type(warmup) is not int or not 0 <= warmup < 2**31:
+        raise ValueError('input.mapping_warmup_frames must be a nonnegative 32-bit integer')
+    if warmup and (config['runtime']['input_mode']!='sequential' or not config['mapping']['enabled']):
+        raise ValueError('input.mapping_warmup_frames requires sequential mapping')
     if config['runtime']['keyframe_interval_s']<=0:
         raise ValueError('runtime.keyframe_interval_s must be positive')
     if config['runtime']['input_mode']=='latest':
@@ -118,6 +123,55 @@ def load(path, input_mode=None):
     if config['schema_version'] != 1:raise ValueError('Unsupported configuration schema')
     if config['output']['map_format'] not in ('ply','bin'):raise ValueError('output.map_format must be ply or bin')
     if config['depth']['precision'] not in ('fp16','fp32'):raise ValueError('depth.precision must be fp16 or fp32')
+    gain=config['mapping']['batch_lr_scale']
+    if type(gain) not in (int,float) or not math.isfinite(gain) or gain <= 0:
+        raise ValueError('mapping.batch_lr_scale must be positive and finite')
+    # An inherited default must not disable a previously valid training mode.
+    # Still reject requests that explicitly enable incompatible features.
+    provided=set(data.get('mapping',{})) | set(profile.get('mapping',{}))
+    m=config['mapping']
+    if not m['pruning']['enabled'] and 'optimizer_prune_fraction' not in provided:
+        m['optimizer_prune_fraction']=0.
+    fraction=m['optimizer_prune_fraction']
+    if type(fraction) not in (int,float) or not 0 <= fraction <= .05:
+        raise ValueError('mapping.optimizer_prune_fraction must be in [0,0.05]')
+    if fraction and not config['mapping']['pruning']['enabled']:
+        raise ValueError('Optimizer pruning requires mapping.pruning.enabled')
+    if type(config['depth']['buffered_input']) is not bool:
+        raise ValueError('depth.buffered_input must be boolean')
+    interval=config['mapping']['probe_interval']
+    if type(interval) is not int or not 0 <= interval <= 10000:
+        raise ValueError('mapping.probe_interval must be an integer in [0,10000]')
+    batch=config['mapping']['batch_views']
+    if type(batch) is not int or not 0<=batch<=4:
+        raise ValueError('mapping.batch_views must be an integer in [0,4]')
+    params=config['mapping_parameters']
+    incompatible=(not batch or params.get('camera_model')!='equirectangular'
+                     or params.get('apply_exposure') or params.get('dap_dense_depth_supervision')
+                     or params.get('lambda_erank',0)!=0
+                     or not isinstance(params.get('daep_adaptive'), dict)
+                     or params['daep_adaptive'].get('enabled'))
+    if (incompatible or not m['daep']) and 'probe_interval' not in provided:
+        m['probe_interval']=interval=0
+    if incompatible and 'opacity_entropy' not in provided:
+        m['opacity_entropy']=0.
+    if incompatible or not m['pruning']['enabled']:
+        for key in ('cull_inactive','single_compaction'):
+            if key not in provided:
+                m[key]=False
+    if interval and not m['daep']:
+        raise ValueError('Probe insertion requires mapping.daep')
+    if type(m['probe_min_views']) is not int or not 1<=m['probe_min_views']<=max(1,batch):
+        raise ValueError('mapping.probe_min_views must be within the batch size')
+    if m['cull_inactive'] and (incompatible or not m['pruning']['enabled']):
+        raise ValueError('Inactive culling requires pruning and the batched ERP trainer')
+    if m['adaptive_pruning'] and fraction==0:
+        raise ValueError('Adaptive pruning requires a positive optimizer_prune_fraction')
+    for name,limit in [('opacity_entropy',1.),('coarse_fraction',.5)]:
+        if type(m[name]) not in (int,float) or not 0<=m[name]<=limit:
+            raise ValueError(f'mapping.{name} must be in [0,{limit}]')
+    if incompatible and (interval or m['opacity_entropy'] or m['coarse_fraction']):
+        raise ValueError('Probes, entropy and coarse training require the batched ERP trainer and standard DAEP')
     for section, key in [('mapping','optimization_views'), ('mapping','optimization_passes'), ('output','preview_stride'), ('evaluation','frame_stride'), ('runtime','transport_backlog'), ('runtime','omp_threads'), ('mapping_parameters','select_every_k_frame')]:
         n=config[section][key]
         if not isinstance(n,int) or isinstance(n,bool) or n<1:raise ValueError(section+'.'+key+' must be a positive integer')
@@ -188,6 +242,19 @@ def environment(c,out):
       'GOLD_VISUAL_MAP_COST':int(f['visual_update']['include_state_prior']), 'GOLD_SCALE_MODE':'online' if f['adaptive_voxel']['enabled'] else 'observe',
       'GOLD_INFORMATION_MIN':f['adaptive_voxel']['min_information_retention'],
       'DETERMINISTIC_EXPERIMENT':1,'EXPERIMENT_RANDOM_SEED':c['runtime']['seed'],
+      'GOLD_PRUNE_FRACTION':m['optimizer_prune_fraction'],
+      'GOLD_PROBE_INTERVAL':m['probe_interval'],
+      'GOLD_PROBE_MIN_VIEWS':m['probe_min_views'],
+      'GOLD_CULL_INACTIVE':int(m.get('cull_inactive',False)),
+      'GOLD_ADAPTIVE_PRUNING':int(m['adaptive_pruning']),
+      'GOLD_SINGLE_COMPACTION':int(m['single_compaction']),
+      'GOLD_OPACITY_ENTROPY':m['opacity_entropy'],
+      'GOLD_COARSE_FRACTION':m['coarse_fraction'],
+      'GOLD_DAP_BUFFERED':int(c['depth']['buffered_input']),
+      'GOLD_DAP_PACKED':int(c['depth']['buffered_input'] and c['depth'].get('packed_input',False)),
+      'GOLD_DAP_FP16_WEIGHTS':int(c['depth']['buffered_input'] and c['depth']['precision']=='fp16'
+                                  and c['depth'].get('fp16_weights',False)),
+      'GOLD_BATCH_VIEWS':m['batch_views'],'GOLD_BATCH_LR_SCALE':m['batch_lr_scale'],
       'ODGS_OPTIMIZATION_MAX_VIEWS':m['optimization_views'],'ODGS_OPTIMIZATION_PASSES':m['optimization_passes'],
       'ODGS_DEPTH_AWARE_EXTENSION':int(m['daep']), 'GOLD_CKF_MODE':'off','ODGS_SYSTEM_ABLATION':'full',
       'ODGS_DAEO_WARMUP':'off','ODGS_FREE_SPACE_POST_CURRENT':0,'ODGS_FREE_SPACE_POST_HISTORY':0,'ODGS_FREE_SPACE_GATED_RECHECK':0,

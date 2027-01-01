@@ -105,7 +105,7 @@ def plot_trajectory(trajectory, output, ground_truth=None, alignment='se3', max_
     outputs = []
     for label, a, b in [('xy', 0, 1), ('xz', 0, 2), ('yz', 1, 2)]:
         fig, ax = plt.subplots(figsize=(6.6, 6.2), dpi=150)
-        ax.plot(lines[:, a], lines[:, b], color='#009fbb', linewidth=1.7, label='GOLD-SLAM', zorder=3)
+        ax.plot(lines[:, a], lines[:, b], color='#009fbb', linewidth=1.7, label='GOLD-SLAM v2', zorder=3)
         ax.scatter(positions[:, a], positions[:, b], color='#009fbb', s=4, zorder=3)
         if reference is not None:
             ax.plot(gt_lines[:, a], gt_lines[:, b], color='#348443', linestyle='--', linewidth=1.4, label='GT', zorder=2)

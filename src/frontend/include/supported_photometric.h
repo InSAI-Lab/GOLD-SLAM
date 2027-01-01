@@ -22,28 +22,6 @@ inline double supportedGainStd() {
   return value;
 }
 
-// R = pixel_variance I + gain_std^2 reference reference^T.
-// Whiten H and residual by (R / pixel_variance)^(-1/2);
-// the filter applies pixel_variance separately.
-inline void whitenSupportedGainOnly(Eigen::MatrixXd& H, Eigen::VectorXd& residual,
-                               int row, const Eigen::VectorXd& reference,
-                               double pixel_variance, double gain_std) {
-  if(gain_std==0.) return;
-  if(!(pixel_variance>0.) || !std::isfinite(pixel_variance))
-    throw std::invalid_argument("Photometric pixel variance must be positive");
-  const int count=reference.size();
-  const double norm=reference.squaredNorm();
-  if(norm<1e-9) return;
-  Eigen::VectorXd direction=reference/std::sqrt(norm);
-  const double attenuation=1.-1./std::sqrt(1.+norm*gain_std*gain_std/pixel_variance);
-  const double projected_residual=direction.dot(residual.segment(row,count));
-  Eigen::RowVectorXd projected_H=direction.transpose()*H.block(row,0,count,H.cols());
-  residual.segment(row,count)-=attenuation*direction*projected_residual;
-  H.block(row,0,count,H.cols())-=attenuation*direction*projected_H;
-}
-}
-
-namespace odgs {
 inline double supportedOffsetStd() {
   static const double value=[] {
     const char* text=std::getenv("DIAG_SUPPORTED_OFFSET_STD");
@@ -55,22 +33,45 @@ inline double supportedOffsetStd() {
   }();
   return value;
 }
-// Exact inverse-covariance weighting for R = v I + a^2 rr^T + b^2 11^T.
-// First whiten gain, then whiten the transformed offset direction.
-inline void whitenSupportedGain(Eigen::MatrixXd& H, Eigen::VectorXd& z,
-                               int row, const Eigen::VectorXd& ref,
-                               double variance, double gain_std) {
-  whitenSupportedGainOnly(H,z,row,ref,variance,gain_std);
-  const double offset_std=supportedOffsetStd();
-  if(offset_std==0.) return;
-  Eigen::VectorXd q=Eigen::VectorXd::Ones(ref.size());
-  const double norm=ref.squaredNorm();
-  if(gain_std!=0. && norm>=1e-9) {
-    Eigen::VectorXd direction=ref/std::sqrt(norm);
-    const double c=1.-1./std::sqrt(1.+norm*gain_std*gain_std/variance);
-    const double sum=direction.sum();
-    q-=c*direction*sum;
+// The warped reference is constant over the IEKF iterations at a pyramid
+// level. Cache only the two directions, never a residual or Jacobian.
+struct BrightnessPrior {
+  struct Axis {
+    Eigen::VectorXd direction;
+    double factor=0.;
+    void prepare(const Eigen::VectorXd& ref,double variance,double sigma) {
+      if(sigma==0.) return;
+      if(!(variance>0.) || !std::isfinite(variance))
+        throw std::invalid_argument("Photometric pixel variance must be positive");
+      double norm=ref.squaredNorm();
+      if(norm<1e-9) return;
+      direction=ref/std::sqrt(norm);
+      factor=1.-1./std::sqrt(1.+norm*sigma*sigma/variance);
+    }
+    void apply(Eigen::MatrixXd& H,Eigen::VectorXd& z,int row) const {
+      if(!direction.size()) return;
+      const int n=direction.size();
+      const double projected=direction.dot(z.segment(row,n));
+      Eigen::Matrix<double,1,7> jac=direction.transpose()*H.middleRows(row,n);
+      z.segment(row,n)-=factor*direction*projected;
+      H.middleRows(row,n)-=factor*direction*jac;
+    }
+  };
+  Axis gain,offset;
+  bool ready=false;
+  void prepare(const Eigen::VectorXd& ref,double variance,double gain_std) {
+    gain.prepare(ref,variance,gain_std);
+    double offset_std=supportedOffsetStd();
+    if(offset_std) {
+      Eigen::VectorXd q=Eigen::VectorXd::Ones(ref.size());
+      if(gain.direction.size()) q-=gain.factor*gain.direction*gain.direction.sum();
+      offset.prepare(q,variance,offset_std);
+    }
+    ready=true;
   }
-  whitenSupportedGainOnly(H,z,row,q,variance,offset_std);
-}
-}
+  void apply(Eigen::MatrixXd& H,Eigen::VectorXd& z,int row) const {
+    gain.apply(H,z,row);
+    offset.apply(H,z,row);
+  }
+};
+} // namespace odgs

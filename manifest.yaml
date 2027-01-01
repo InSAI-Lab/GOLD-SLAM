@@ -1,5 +1,6 @@
 project:
   name: GOLD-SLAM
+  version: "2.0"
 entry: tools/gold
 configuration:
   defaults: config/defaults.yaml
@@ -12,5 +13,6 @@ source:
   runtime: python/gold_slam
 license_inventory: LICENSE.md
 license_metadata: docs/license_inventory.json
+license_check: tools/check_licenses.py
 source_dependencies: config/sources.json
 model_assets: config/models.yaml

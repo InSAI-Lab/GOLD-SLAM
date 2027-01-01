@@ -156,7 +156,7 @@ RUN apt-get update \
     && python3 -m pip install --no-cache-dir pycryptodomex \
     && rm -rf /var/lib/apt/lists/*
 
-# Python modules used by DAP inference, dataset preparation and evaluation.
+# Python modules used by the embedded DAP worker and review tools.
 RUN /opt/venv/bin/python -m pip install --no-cache-dir \
     numpy==1.26.4 opencv-python-headless==4.11.0.86 scipy==1.15.3 \
     pillow==11.3.0 PyYAML==6.0.3 einops==0.8.1 termcolor==3.1.0 \

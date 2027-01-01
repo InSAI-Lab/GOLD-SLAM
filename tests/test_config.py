@@ -10,6 +10,82 @@ class ConfigTests(unittest.TestCase):
             data=dict(dataset='config/datasets/m3dgr_mid360.yaml',input={'bag':'data/sample.bag'})
             data.update(override)
             p=Path(d)/'run.yaml';p.write_text(yaml.safe_dump(data));return load(p)
+    def test_mapping_warmup(self):
+        self.assertEqual(self.config({})['input']['mapping_warmup_frames'],0)
+        def params(n):
+            return {'input':{'bag':'data/sample.bag','mapping_warmup_frames':n}}
+        self.assertEqual(self.config(params(4))['input']['mapping_warmup_frames'],4)
+        for n in (-1,0.5,True,2**31):
+            with self.assertRaisesRegex(ValueError,'mapping_warmup_frames'):
+                self.config(params(n))
+        for extra in ({'runtime':{'input_mode':'latest'}}, {'mapping':{'enabled':False}}):
+            with self.assertRaisesRegex(ValueError,'mapping_warmup_frames'):
+                self.config(dict(params(4),**extra))
+
+    def test_default_density_recipe(self):
+        cfg=self.config({})
+        self.assertEqual(cfg['mapping']['probe_interval'],4)
+        self.assertEqual(cfg['mapping']['optimizer_prune_fraction'],.005)
+        self.assertFalse(cfg['refinement']['enabled'])
+        self.assertEqual(cfg['mapping']['batch_views'],4)
+        self.assertTrue(cfg['mapping']['cull_inactive'])
+        self.assertTrue(cfg['mapping']['single_compaction'])
+        self.assertEqual(cfg['mapping']['opacity_entropy'],.01)
+        self.assertEqual(cfg['mapping']['coarse_fraction'],0.)
+        flags=environment(cfg,ROOT/'output/test')
+        for name in ('GOLD_DAP_PACKED','GOLD_DAP_FP16_WEIGHTS','GOLD_SINGLE_COMPACTION','GOLD_CULL_INACTIVE'):
+            self.assertEqual(flags[name],'1')
+        for value in [{'pruning':{'enabled':False}}, {'batch_views':0}]:
+            with self.assertRaisesRegex(ValueError, 'Inactive culling'):
+                self.config({'mapping':dict(value,cull_inactive=True)})
+        self.assertEqual(environment(self.config({'mapping':{'cull_inactive':True}}),ROOT/'output/test')['GOLD_CULL_INACTIVE'],'1')
+        self.assertEqual(self.config({'mapping':{'batch_views':0}})['mapping']['probe_interval'],0)
+        self.assertEqual(self.config({'mapping':{'pruning':{'enabled':False}}})['mapping']['optimizer_prune_fraction'],0)
+        for values in ({'probe_min_views':0},{'probe_min_views':5},{'opacity_entropy':-1.},
+                       {'coarse_fraction':.8},{'adaptive_pruning':True,'optimizer_prune_fraction':0}):
+            with self.assertRaises(ValueError):
+                self.config({'mapping':values})
+    def test_batched_defaults_follow_trainer_and_pruning(self):
+        for override in [{'batch_views':0},{'pruning':{'enabled':False}}]:
+            mapping=self.config({'mapping':override})['mapping']
+            self.assertFalse(mapping['single_compaction'])
+            self.assertFalse(mapping['cull_inactive'])
+        self.assertEqual(self.config({'mapping':{'batch_views':0}})['mapping']['opacity_entropy'],0.)
+        cfg=self.config({'mapping':{'single_compaction':False,'cull_inactive':False,'opacity_entropy':0.},
+                         'depth':{'buffered_input':False}})
+        flags=environment(cfg,ROOT/'output/test')
+        for name in ('GOLD_DAP_PACKED','GOLD_DAP_FP16_WEIGHTS','GOLD_SINGLE_COMPACTION','GOLD_CULL_INACTIVE'):
+            self.assertEqual(flags[name],'0')
+    def test_static_mapping_controls(self):
+        c=self.config({'depth':{'buffered_input':True},
+                       'mapping':{'probe_interval':4,'optimizer_prune_fraction':.005}})
+        env=environment(c,ROOT/'output/test')
+        self.assertEqual(env['GOLD_PRUNE_FRACTION'],'0.005')
+        self.assertEqual(env['GOLD_PROBE_INTERVAL'],'4')
+        self.assertEqual(env['GOLD_DAP_BUFFERED'],'1')
+        for precision in ('fp16','fp32'):
+            cfg=self.config({'depth':{'packed_input':True,'fp16_weights':True,'precision':precision}})
+            flags=environment(cfg,ROOT/'output/test')
+            self.assertEqual(flags['GOLD_DAP_PACKED'],'1')
+            self.assertEqual(flags['GOLD_DAP_FP16_WEIGHTS'],str(int(precision=='fp16')))
+        self.assertNotIn('GOLD_FREEZE_CHECKPOINT',env)
+        for fraction in (True, float('nan'),-.01,.051):
+            with self.assertRaises(ValueError):
+                self.config({'mapping':{'optimizer_prune_fraction':fraction}})
+        for value in (True, 1.5, -1):
+            with self.assertRaises(ValueError):
+                self.config({'mapping':{'probe_interval':value}})
+        for options in ({'batch_views':0,'probe_interval':1},{'daep':False,'probe_interval':1},
+                        {'pruning':{'enabled':False},'optimizer_prune_fraction':.005}):
+            with self.assertRaises(ValueError):
+                self.config({'mapping':options})
+        with self.assertRaises(ValueError):
+            self.config({'depth':{'buffered_input':'false'}})
+    def test_probes_require_training_gradients(self):
+        for override in ({'daep_adaptive':{'enabled':True}}, {'apply_exposure':True},
+                         {'dap_dense_depth_supervision':True}, {'lambda_erank':.01}):
+            with self.assertRaisesRegex(ValueError,'batched ERP'):
+                self.config({'mapping':{'probe_interval':4},'mapping_parameters':override})
     def test_override_and_dataset_preserve(self):
         c=self.config({'refinement':{'attributes_epochs':7},'output':{'directory':'output/test'}})
         self.assertEqual(c['refinement']['xyz_epochs'],5)
@@ -29,6 +105,16 @@ class ConfigTests(unittest.TestCase):
             finally:os.chdir(previous)
     def test_pinhole_export_is_not_silently_used_for_erp(self):
         with self.assertRaisesRegex(ValueError,'COLMAP'):self.config({'frontend_parameters':{'pcd_save':{'colmap_output_en':True}}})
+    def test_training_batches(self):
+        for views in range(5):
+            c=self.config({'mapping':{'batch_views':views,'batch_lr_scale':1.25}})
+            env=environment(c,ROOT/'output/test')
+            self.assertEqual(env['GOLD_BATCH_VIEWS'],str(views))
+            self.assertEqual(env['GOLD_BATCH_LR_SCALE'],'1.25')
+        for views in (-1,5,1.5,True):
+            with self.assertRaises(ValueError): self.config({'mapping':{'batch_views':views}})
+        for lr in (0,-1,float('nan'),float('inf'),True):
+            with self.assertRaises(ValueError): self.config({'mapping':{'batch_lr_scale':lr}})
     def test_typo_rejected(self):
         with self.assertRaisesRegex(ValueError,'Unknown'):self.config({'refinement':{'attribute_epochs':30}})
     def test_false_is_not_string(self):
@@ -67,8 +153,12 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'depth.precision'):
             self.config({'depth':{'precision':'fp61'}})
     def test_latest_preserves_quality_settings_and_disables_only_refinement(self):
-        sequential=self.config({})
-        latest=self.config({'runtime':{'input_mode':'latest'}})
+        defaults=self.config({})
+        self.assertFalse(defaults['refinement']['enabled'])
+        self.assertEqual(defaults['mapping']['batch_views'],4)
+        self.assertTrue(defaults['depth']['buffered_input'])
+        sequential=self.config({'refinement':{'enabled':True}})
+        latest=self.config({'runtime':{'input_mode':'latest'},'refinement':{'enabled':True}})
         self.assertEqual(sequential['runtime']['input_mode'],'sequential')
         self.assertTrue(sequential['refinement']['enabled'])
         self.assertFalse(latest['refinement']['enabled'])
@@ -138,7 +228,10 @@ class ConfigTests(unittest.TestCase):
         enabled=self.config({'mapping_parameters':{'daep_adaptive':{'enabled':True}}})
         self.assertTrue(enabled['mapping_parameters']['daep_adaptive']['enabled'])
         self.assertEqual(enabled['mapping_parameters']['daep_adaptive']['initial_opacity'],.12)
-        self.assertEqual(environment(original,ROOT/'output/test'),environment(enabled,ROOT/'output/test'))
+        self.assertEqual(enabled['mapping']['probe_interval'],0)
+        self.assertEqual(dict(environment(original,ROOT/'output/test'),GOLD_PROBE_INTERVAL='0',
+                              GOLD_CULL_INACTIVE='0',GOLD_SINGLE_COMPACTION='0',GOLD_OPACITY_ENTROPY='0.0'),
+                         environment(enabled,ROOT/'output/test'))
     def test_daep_adaptive_invalid_settings(self):
         for override in ({'enabled':'false'}, {'initial_opacity':1.}, {'initial_opacity':.09},
                          {'initial_scale_multiplier':.9}, {'max_update_multiplier':float('nan')},

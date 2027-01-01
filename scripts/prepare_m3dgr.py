@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Normalize the M3DGR panorama, MID360 and IMU streams for GOLD-SLAM."""
+"""Normalize the M3DGR panorama, MID360 and IMU streams for GOLD-SLAM v2."""
 from pathlib import Path
 
 IMAGE_TOPIC = '/cv_camera/image_raw/compressed'

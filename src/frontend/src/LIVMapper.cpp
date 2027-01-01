@@ -558,7 +558,7 @@ void LIVMapper::imu_prop_callback(const ros::TimerEvent &e)
 {
   if (p_imu->imu_need_init || !new_imu || !ekf_finish_once) { return; }
   mtx_buffer_imu_prop.lock();
-  new_imu = false; // 控制propagate频率和IMU频率一致
+  new_imu = false; // Propagate once per IMU sample.
   if (imu_prop_enable && !prop_imu_buffer.empty())
   {
     static double last_t_from_lidar_end_time = 0;

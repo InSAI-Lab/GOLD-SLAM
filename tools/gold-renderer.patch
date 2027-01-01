@@ -1,0 +1,7 @@
+--- a/src/mapping/src/rasterizer/cuda_rasterizer/forward.cu
++++ b/src/mapping/src/rasterizer/cuda_rasterizer/forward.cu
+@@ -583,0 +584,4 @@
++        // Evaluation requests counts by supplying output only. The
++        // visibility diagnostic with a depth reference keeps all 3 bands.
++        if (visibility_weights && !depth_visibility)
++            visibility_weights[pix_id] = float(contributor_real);

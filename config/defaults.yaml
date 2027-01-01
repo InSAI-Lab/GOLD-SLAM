@@ -2,6 +2,7 @@ schema_version: 1
 input:
   bag: ''
   duration_s: -1
+  mapping_warmup_frames: 0  # Extra VIO observations before sequential mapping begins
 output:
   directory: output/run
   preview_stride: 300
@@ -73,7 +74,17 @@ mapping:
   enabled: true
   optimization_views: 70
   optimization_passes: 1
+  batch_lr_scale: 1.0  # multiplier at full batch size
+  batch_views: 4  # 1-4 views per fused ERP update. 0 uses the original training loop.
   daep: true
+  optimizer_prune_fraction: 0.005  # Additional low-impact removals every fourth keyframe
+  probe_interval: 4  # 0 disables DAEP probes, 1 tests every incoming keyframe
+  probe_min_views: 1  # Require this many views with evidence on a parent
+  cull_inactive: true  # Cull mature points below the ERP alpha floor every fourth keyframe
+  adaptive_pruning: false  # Limit total predicted damage within the pruning budget
+  single_compaction: true  # Defer storage changes until DAEP finishes insertion
+  opacity_entropy: 0.01  # Visibility-normalized penalty on mature Gaussians
+  coarse_fraction: 0.0  # Initial fraction of complete batches at half resolution
   pruning:
     enabled: true
     votes: 1
@@ -127,10 +138,13 @@ mapping_parameters:
   skybox_radius: 1000
   white_background: true
 depth:
+  packed_input: true  # Direct BGR upload and fused GPU normalization
+  fp16_weights: true  # Only affects the autocast path with buffered DAP
+  buffered_input: true  # Reuse pinned uint8 color and FP32 depth buffers. Skip unused DAP mask head.
   precision: fp16  # DAP mixed-precision inference; fp32 is also supported.
   weights: depth_estimation/weights/model.pth
 refinement:
-  enabled: true
+  enabled: false  # Enable explicitly to run the optional 25+5 epochs.
   attributes_epochs: 25  # Optimize color, opacity, scale and rotation; fix centers.
   xyz_epochs: 5  # Optimize centers; fix the remaining Gaussian parameters.
 evaluation:
@@ -139,7 +153,7 @@ evaluation:
   lpips: false
   depth_l1: false
   frame_stride: 1  # Evaluate every Nth mapped frame, starting at frame 0.
-  online_map: false  # false: final map after refinement; true: map before refinement.
+  online_map: false  # Evaluate final output. Set true for the online map if refinement is enabled.
   lpips_weights: assets/weights/lpips_alex_valid.pt
 runtime:
   input_mode: sequential  # sequential: process every frame; latest: real-time replay, replace pending frames.

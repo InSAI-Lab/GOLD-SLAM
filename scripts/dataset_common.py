@@ -247,7 +247,7 @@ def write_config(dataset, args, work):
 
 
 def main(dataset):
-    parser = argparse.ArgumentParser(description=f'Prepare {dataset} for GOLD-SLAM.')
+    parser = argparse.ArgumentParser(description=f'Prepare {dataset} for GOLD-SLAM v2.')
     parser.add_argument('--source-bag', required=True, type=Path)
     parser.add_argument('--output-dir', required=True, type=Path)
     parser.add_argument('--image-hz', type=float, default=10.)

@@ -212,6 +212,13 @@ int main(int argc,char** argv) {
   bool export_gs=false;priv.param("export_gs",export_gs,false);
   bool stream_gs=false;priv.param("stream_gs",stream_gs,false);
   if(stream_gs && export_gs)throw std::runtime_error("Select a single GS transport mode");
+  // Keep the estimator running during warmup, but start the map, its
+  // camera trajectory and the keyframe counter on the same observation.
+  int warmup=0;
+  priv.param("mapping_warmup_frames",warmup,0);
+  if(warmup<0 || (warmup && (gold_realtime::enabled() || !(stream_gs || export_gs))))
+    throw std::runtime_error("Mapping warmup requires sequential mapping and a nonnegative frame count");
+  int remaining_warmup=warmup;
   int stream_window=20;double startup_timeout=180,progress_timeout=300;
   priv.param("stream_window",stream_window,20);priv.param("startup_timeout",startup_timeout,180.);priv.param("progress_timeout",progress_timeout,300.);
   if(stream_window<=0)throw std::runtime_error("Invalid stream window");
@@ -285,6 +292,12 @@ int main(int argc,char** argv) {
         if(!mapper.p_imu->imu_need_init) {
           if(mapper.LidarMeasures.lio_vio_flg==LIO && !mapper.feats_undistort->empty()) {savePose(trajectory,mapper);++lio_updates;}
           if(mapper.LidarMeasures.lio_vio_flg==VIO && lio_updates>0) {
+            if(remaining_warmup>0) {
+              --remaining_warmup;
+              image_stamps.erase(image_stamps.begin(),image_stamps.upper_bound(mapper.LidarMeasures.last_lio_update_time));
+              cycle_start=std::chrono::steady_clock::now();
+              continue;
+            }
             savePose(vio_trajectory,mapper);++vio_updates;
             const auto* dv=mapper.vio_manager.get();
             dap_audit<<std::setprecision(16)<<mapper.LidarMeasures.last_lio_update_time<<','<<dv->dap_added<<','<<dv->dap_matches<<','<<dv->dap_weight_mean<<','<<dv->dap_info_fraction<<','<<dv->dap_scale<<','<<dv->dap_scatter<<std::endl;
@@ -356,6 +369,7 @@ int main(int argc,char** argv) {
         deliverEvent(e);processAvailable();
       }
     }
+    if(warmup && !vio_updates) throw std::runtime_error("No mapping frames after warmup");
     if(stream_gs)stream.finish();
   } catch(const std::exception& e) {
     audit << "failure " << e.what() << std::endl;

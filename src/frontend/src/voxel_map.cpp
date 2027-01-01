@@ -353,7 +353,7 @@ void VoxelMapManager::goldNativeStateEstimation(StatesGroup &state_propagat)
     cross_mat_list_.push_back(point_crossmat);
   }
 
-  vector<pointWithVar>().swap(pv_list_);
+  pv_list_.clear();
   pv_list_.resize(feats_down_size_);
 
   int rematch_num = 0;
@@ -362,11 +362,12 @@ void VoxelMapManager::goldNativeStateEstimation(StatesGroup &state_propagat)
   H_T_H.setZero();
   I_STATE.setIdentity();
 
+  const M3D propagated_lidar_rot=state_propagat.rot_end * extR_;
+  pcl::PointCloud<pcl::PointXYZI>::Ptr world_lidar(new pcl::PointCloud<pcl::PointXYZI>);
   bool flg_EKF_inited, flg_EKF_converged, EKF_stop_flg = 0;
   for (int iterCount = 0; iterCount < config_setting_.max_iterations_; iterCount++)
   {
     double total_residual = 0.0;
-    pcl::PointCloud<pcl::PointXYZI>::Ptr world_lidar(new pcl::PointCloud<pcl::PointXYZI>);
     TransformLidar(state_.rot_end, state_.pos_end, feats_down_body_, world_lidar);
     M3D rot_var = state_.cov.block<3, 3>(0, 0);
     M3D t_var = state_.cov.block<3, 3>(3, 3);
@@ -422,7 +423,7 @@ void VoxelMapManager::goldNativeStateEstimation(StatesGroup &state_propagat)
       M3D var;
 
       // Point covariance in the body frame.
-      var = state_propagat.rot_end * extR_ * ptpl_list_[i].body_cov_ * (state_propagat.rot_end * extR_).transpose();
+      var = propagated_lidar_rot * ptpl.body_cov_ * propagated_lidar_rot.transpose();
 
       double sigma_l = J_nq * ptpl_list_[i].plane_var_ * J_nq.transpose();
 
@@ -438,7 +439,6 @@ void VoxelMapManager::goldNativeStateEstimation(StatesGroup &state_propagat)
     EKF_stop_flg = false;
     flg_EKF_converged = false;
     /*** Iterative Kalman Filter Update ***/
-    MatrixXd K(DIM_STATE, effct_feat_num_);
     auto &&HTz = Hsub_T_R_inv * meas_vec;
     H_T_H.block<6, 6>(0, 0) = Hsub_T_R_inv * Hsub;
     MD(DIM_STATE, DIM_STATE) &&K_1 = (H_T_H.block<DIM_STATE, DIM_STATE>(0, 0) + state_.cov.block<DIM_STATE, DIM_STATE>(0, 0).inverse()).inverse();
@@ -476,7 +476,7 @@ void VoxelMapManager::goldNativeStateEstimation(StatesGroup &state_propagat)
 void VoxelMapManager::TransformLidar(const Eigen::Matrix3d rot, const Eigen::Vector3d t, const PointCloudXYZI::Ptr &input_cloud,
                                      pcl::PointCloud<pcl::PointXYZI>::Ptr &trans_cloud)
 {
-  pcl::PointCloud<pcl::PointXYZI>().swap(*trans_cloud);
+  trans_cloud->clear();
   trans_cloud->reserve(input_cloud->size());
   for (size_t i = 0; i < input_cloud->size(); i++)
   {
@@ -607,21 +607,18 @@ void VoxelMapManager::goldNativeBuildResidualListOMP(std::vector<pointWithVar> &
   int max_layer = config_setting_.max_layer_;
   double voxel_size = config_setting_.max_voxel_size_;
   double sigma_num = config_setting_.sigma_num_;
-  std::mutex mylock;
+  // One independent byte per return. Packed vector<bool> would require
+  // synchronizing writes to the same machine word. Gather in input order.
   ptpl_list.clear();
-  std::vector<PointToPlane> all_ptpl_list(pv_list.size());
-  std::vector<bool> useful_ptpl(pv_list.size());
-  std::vector<size_t> index(pv_list.size());
-  for (size_t i = 0; i < index.size(); ++i)
-  {
-    index[i] = i;
-    useful_ptpl[i] = false;
-  }
+  auto& all_ptpl_list=match_candidates_;
+  auto& useful_ptpl=match_valid_;
+  all_ptpl_list.resize(pv_list.size());
+  useful_ptpl.assign(pv_list.size(),0);
   #ifdef MP_EN
     omp_set_num_threads(MP_PROC_NUM);
     #pragma omp parallel for
   #endif
-  for (int i = 0; i < index.size(); i++)
+  for (int i = 0; i < int(pv_list.size()); i++)
   {
     pointWithVar &pv = pv_list[i];
     float loc_xyz[3];
@@ -653,16 +650,8 @@ void VoxelMapManager::goldNativeBuildResidualListOMP(std::vector<pointWithVar> &
       }
       if (is_sucess)
       {
-        mylock.lock();
-        useful_ptpl[i] = true;
+        useful_ptpl[i] = 1;
         all_ptpl_list[i] = single_ptpl;
-        mylock.unlock();
-      }
-      else
-      {
-        mylock.lock();
-        useful_ptpl[i] = false;
-        mylock.unlock();
       }
     }
   }

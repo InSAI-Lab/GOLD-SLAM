@@ -26,7 +26,9 @@ def write(path, value):
 
 
 def rows(path):
-    return list(csv.DictReader(path.open())) if path.is_file() else []
+    if not path.is_file(): return []
+    with path.open() as stream:
+        return list(csv.DictReader(stream))
 
 
 def retain_committed_evaluation_frames(manifest, committed):

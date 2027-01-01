@@ -1,6 +1,8 @@
 // GOLD-SLAM integration (2026-10-24); original/derived portions retain their terms.
 
 #pragma once
+#include "batched/trainer.h"
+#include "batched/density.h"
 // Prune Gaussians using free-space evidence.
 #ifdef ODGS_FREE_SPACE_FOOTPRINT
 extern "C" void freeSpaceFootprintPointers(const float*,const unsigned char*,float*,int,float,float);
@@ -9,17 +11,18 @@ namespace lidar_free_space {
 inline float option(const char* name,float fallback) {
     const char* s=std::getenv(name);return s?std::stof(s):fallback;
 }
-inline void erase(std::shared_ptr<GaussianModel> pc,torch::Tensor keep) {
+inline void erase(std::shared_ptr<GaussianModel> pc,torch::Tensor keep,const torch::Tensor& ids) {
     auto& state=pc->sparse_optimizer_->get_state();
+    // Avoid converting the same mask to indices for all 18 arrays.
     std::vector<torch::Tensor> result;
     for(auto& group:pc->sparse_optimizer_->param_groups()) {
         auto& p=group.params()[0];auto old=p.unsafeGetTensorImpl();
-        auto q=p.detach().index({keep}).contiguous().requires_grad_();
+        auto q=p.detach().index_select(0,ids).contiguous().requires_grad_();
         auto it=state.find(old);
         if(it!=state.end()) {
             auto saved=it->second;state.erase(it);
-            saved.exp_avg=saved.exp_avg.index({keep}).contiguous();
-            saved.exp_avg_sq=saved.exp_avg_sq.index({keep}).contiguous();
+            saved.exp_avg=saved.exp_avg.index_select(0,ids).contiguous();
+            saved.exp_avg_sq=saved.exp_avg_sq.index_select(0,ids).contiguous();
             state[q.unsafeGetTensorImpl()]=saved;
         }
         p=q;result.push_back(q);
@@ -30,27 +33,27 @@ inline void erase(std::shared_ptr<GaussianModel> pc,torch::Tensor keep) {
     pc->Tensor_vec_xyz_={result[0]};pc->Tensor_vec_feature_dc_={result[1]};
     pc->Tensor_vec_feature_rest_={result[2]};pc->Tensor_vec_opacity_={result[3]};
     pc->Tensor_vec_scaling_={result[4]};pc->Tensor_vec_rotation_={result[5]};
+    if(pc->batch_trainer_) pc->batch_trainer_->remapProbes(ids);
     daeo::prune(keep);
     pc->daep_adaptive_.prune(keep);
 }
-inline void apply(const std::shared_ptr<Dataset>& d,std::shared_ptr<GaussianModel> pc) {
-    if(!d->equirectangular_ || option("ODGS_FREE_SPACE_PRUNE",1)==0) return;
+inline void apply(const std::shared_ptr<Dataset>& d,std::shared_ptr<GaussianModel> pc,
+                  torch::Tensor& survivors) {
+    if (!d->equirectangular_) return;
+    if (option("ODGS_FREE_SPACE_PRUNE",1)==0) {
+        // The entropy regularizer can run independently of pruning. Protect
+        // only the points about to be inserted, even without an erase pass.
+        pc->before_last_insertion_=pc->xyz_.size(0);
+        return;
+    }
     torch::NoGradGuard guard;auto start=std::chrono::steady_clock::now();
     auto c=d->train_cameras_.back();int H=c->image_height_,W=c->image_width_;
     // LiDAR evidence uses measured pixels; DAP evidence is handled separately below.
     auto dep=c->diagnostic_depth_.to(torch::kCUDA).reshape({H,W});
     auto valid=c->lidar_valid_mask_.to(torch::kCUDA).reshape({H,W}).to(torch::kBool)&torch::isfinite(dep)&(dep>0);
     if(d->metric_mask_.defined()) valid=valid&d->metric_mask_.to(torch::kCUDA).reshape({H,W}).to(torch::kBool);
-    auto lo=torch::full_like(dep,1e8),hi=torch::zeros_like(dep),count=torch::zeros_like(dep);
-    // A periodic 5x5 neighborhood uses coherent measured returns only.
-    for(int dy=-2;dy<=2;++dy) for(int dx=-2;dx<=2;++dx) {
-        auto z=torch::roll(dep,{dy,dx},{0,1});auto m=torch::roll(valid,{dy,dx},{0,1});
-        if(dy>0)m.index_put_({torch::indexing::Slice(0,dy)},false);
-        if(dy<0)m.index_put_({torch::indexing::Slice(H+dy,H)},false);
-        lo=torch::minimum(lo,torch::where(m,z,torch::full_like(z,1e8)));
-        hi=torch::maximum(hi,torch::where(m,z,torch::zeros_like(z)));
-        count+=m.to(torch::kFloat32);
-    }
+    auto lidar=gold_batch::neighborhoods(dep,valid);
+    auto lo=lidar[0],hi=lidar[1],count=lidar[2];
     auto tol=torch::maximum(torch::full_like(lo,pc->map_extension_min_depth_gap_m_),lo*pc->map_extension_relative_depth_gap_);
     const int min_support=int(option("ODGS_FREE_SPACE_MIN_SUPPORT",1));
     auto reliable=(count>=min_support)&((hi-lo)<=tol);
@@ -116,14 +119,8 @@ inline void apply(const std::shared_ptr<Dataset>& d,std::shared_ptr<GaussianMode
         // DAP is weaker evidence: no nearby LiDAR, coherent depth and a larger gap.
         auto dense_valid=torch::isfinite(dep)&(dep>0);
         if(d->metric_mask_.defined())dense_valid=dense_valid&d->metric_mask_.to(torch::kCUDA).reshape({H,W}).to(torch::kBool);
-        auto dlo=torch::full_like(dep,1e8),dhi=torch::zeros_like(dep),dcnt=torch::zeros_like(dep);
-        for(int dy=-2;dy<=2;++dy)for(int dx=-2;dx<=2;++dx) {
-            auto zz=torch::roll(dep,{dy,dx},{0,1});auto mm=torch::roll(dense_valid,{dy,dx},{0,1});
-            if(dy>0)mm.index_put_({torch::indexing::Slice(0,dy)},false);
-            if(dy<0)mm.index_put_({torch::indexing::Slice(H+dy,H)},false);
-            dlo=torch::minimum(dlo,torch::where(mm,zz,torch::full_like(zz,1e8)));
-            dhi=torch::maximum(dhi,torch::where(mm,zz,torch::zeros_like(zz)));dcnt+=mm.to(torch::kFloat32);
-        }
+        auto dense=gold_batch::neighborhoods(dep,dense_valid);
+        auto dlo=dense[0],dhi=dense[1],dcnt=dense[2];
         auto dtol=torch::maximum(torch::full_like(dlo,.25),dlo*.1);
         auto coherent=(dcnt==25)&(count==0)&((dhi-dlo)<=dtol);
         auto dref=dlo.flatten().index_select(0,pix);
@@ -136,7 +133,45 @@ inline void apply(const std::shared_ptr<Dataset>& d,std::shared_ptr<GaussianMode
         dap_remove=dap_votes>=option("ODGS_FREE_SPACE_DAP_VOTES",1);
         deletion_ref=torch::where(dap_remove,dref,ref);
     }
-    auto remove=lidar_remove|dap_remove;int64_t nr=remove.sum().item<int64_t>();
+    auto remove=lidar_remove|dap_remove;
+    int64_t extra=0, nr=0;
+    const double fraction=option("GOLD_PRUNE_FRACTION",0);
+    const auto keyframe=d->train_cameras_.size();
+    const int64_t budget=static_cast<int64_t>(std::round(n*fraction));
+    auto& state=pc->sparse_optimizer_->get_state();
+    auto moments=state.find(pc->opacity_.unsafeGetTensorImpl());
+    torch::Tensor lowImpact, inactive;
+    if (keyframe%4==0 && option("GOLD_CULL_INACTIVE",0)!=0 && n>1) {
+        inactive=gold_batch::inactiveRows(op,remove,pc->skybox_points_num_,pc->before_last_insertion_);
+        remove |= inactive;
+    }
+    if(budget>0 && keyframe%4==0 && moments!=state.end() && moments->second.initialized) {
+        lowImpact=gold_batch::lowImpact(op, moments->second.exp_avg_sq.flatten(), remove,
+                                       pc->skybox_points_num_, pc->before_last_insertion_, budget,
+                                       option("GOLD_ADAPTIVE_PRUNING",0)!=0);
+        remove |= lowImpact;
+    }
+    // Share one selection with both vote arrays and the entire map. The
+    // compact index length already gives us the number removed.
+    auto ids=torch::nonzero(~remove).flatten();
+    nr=n-ids.numel();
+    if((lowImpact.defined() || inactive.defined()) && std::getenv("GOLD_SAVE_INTERMEDIATES")) {
+        if(const auto* root=std::getenv("COST_OUTPUT")) {
+            int64_t culled=0;
+            if (inactive.defined() && lowImpact.defined()) {
+                auto sums=torch::stack({lowImpact.sum(),inactive.sum()}).cpu();
+                extra=sums.data_ptr<int64_t>()[0];
+                culled=sums.data_ptr<int64_t>()[1];
+            } else if (lowImpact.defined()) extra=lowImpact.sum().item<int64_t>();
+            else culled=inactive.sum().item<int64_t>();
+            auto path=std::string(root)+"/density.csv";
+            bool head=!std::filesystem::exists(path);
+            std::ofstream out(path,std::ios::app);
+            if(head) out<<"keyframe,points,geometry,optimizer,inactive\n";
+            out<<keyframe<<','<<n<<','<<nr-extra-culled<<','<<extra<<','<<culled<<'\n';
+        }
+    }
+    pc->before_last_insertion_=n-nr;
     auto folder=d->diagnosis_dir_+"/free_space";
     if(!d->diagnosis_dir_.empty()) std::filesystem::create_directories(folder);
     if(daeo::auditSelected(c->frame_index_)) {
@@ -156,7 +191,10 @@ inline void apply(const std::shared_ptr<Dataset>& d,std::shared_ptr<GaussianMode
         auto ids=torch::nonzero(remove).squeeze(1);
         auto labels=daeo::enabled()?daeo::metadata(pc).to(torch::kCUDA):torch::zeros({n,4},xyz.options());
         daeo::binary(folder+"/removed_"+std::to_string(c->frame_index_)+".f32",torch::cat({labels.index_select(0,ids),xyz.index_select(0,ids),pc->getScaling().index_select(0,ids),pc->getRotation().index_select(0,ids),pc->getOpacity().index_select(0,ids),deletion_ref.index_select(0,ids).unsqueeze(1),r.index_select(0,ids).unsqueeze(1)},1));
-        auto evidence=dap_remove.index_select(0,ids).to(torch::kCPU).to(torch::kUInt8).contiguous();
+        auto source=dap_remove.to(torch::kUInt8);
+        if(lowImpact.defined()) source.masked_fill_(lowImpact,2);
+        if(inactive.defined()) source.masked_fill_(inactive,3);
+        auto evidence=source.index_select(0,ids).cpu().contiguous();
         std::ofstream ef(folder+"/removed_evidence_"+std::to_string(c->frame_index_)+".u8",std::ios::binary);ef.write((char*)evidence.data_ptr<uint8_t>(),evidence.numel());
         if(footprint_weights.defined()) {
             auto fp=(footprint_conflict&lidar_remove).index_select(0,ids).to(torch::kCPU).to(torch::kUInt8).contiguous();
@@ -164,8 +202,18 @@ inline void apply(const std::shared_ptr<Dataset>& d,std::shared_ptr<GaussianMode
             daeo::binary(folder+"/footprint_weights_"+std::to_string(c->frame_index_)+".f32",footprint_weights.index_select(1,ids).transpose(0,1));
         }
         }
-        auto keep=~remove;erase(pc,keep);votes=votes.index({keep});
-        if(dap_votes.defined())dap_votes=dap_votes.index({keep});
+        if(option("GOLD_SINGLE_COMPACTION",0) && !daeo::tracking() &&
+           !daeo::enabled() && !pc->daep_adaptive_.options.enabled && d->diagnosis_dir_.empty()) {
+            // During candidate selection the old IDs remain valid. A zero
+            // opacity hides deleted surfaces from both DAEP and probe
+            // reprojection. No optimizer step happens before appendRows.
+            pc->opacity_.masked_fill_(remove.view_as(pc->opacity_),-1000.f);
+            survivors=ids;
+        } else {
+            erase(pc,~remove,ids);
+        }
+        votes=votes.index_select(0,ids);
+        if(dap_votes.defined())dap_votes=dap_votes.index_select(0,ids);
     }
     if(d->diagnosis_dir_.empty()) return;
     auto path=folder+"/events.csv";bool head=!std::filesystem::exists(path);std::ofstream f(path,std::ios::app);

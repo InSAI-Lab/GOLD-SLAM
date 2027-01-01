@@ -2,11 +2,54 @@
 # Developer: Weicong Zhang <2012303830@qq.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Single public entry point for GOLD-SLAM builds, configuration and runs."""
+"""Single public entry point for GOLD-SLAM v2 builds, configuration and runs."""
 import argparse,json,os,signal,socket,subprocess,sys,time,hashlib
 from pathlib import Path
 from .config import ROOT,load
 from .native_environment import native_environment
+
+def processing_metrics(cost):
+    """Throughput ends at the last completed mapping frame, before map export."""
+    elapsed = cost.get('through_online_s')
+    frames = cost.get('mapped_frames')
+    if not frames or not elapsed or elapsed <= 0:
+        return {}
+    return dict(processed_frames=frames, processing_s=elapsed, processing_fps=frames / elapsed)
+
+
+def mapping_cost(out, start_ns):
+    """Table 6 scope. Optimization is nested inside mapping_frame."""
+    import csv
+    from collections import Counter
+    times=Counter()
+    mapped_frames=0
+    last_frame_ns=0
+    with (out/'mapping/mapping_events.csv').open() as f:
+        for event in csv.DictReader(f):
+            times[event['category']]+=int(event['end_ns'])-int(event['start_ns'])
+            if event['category']=='mapping_frame':
+                mapped_frames+=1
+                last_frame_ns=max(last_frame_ns,int(event['end_ns']))
+    online=times['mapping_frame']/1e9
+    cost=dict(online_s=online,optimization_s=times['optimization']/1e9,
+              refinement_s=0.,mapping_s=online)
+    if mapped_frames and last_frame_ns > start_ns:
+        cost['mapped_frames'] = mapped_frames
+        cost['through_online_s'] = (last_frame_ns - start_ns) / 1e9
+    phases=out/'refinement/phases.csv'
+    if phases.exists():
+        with phases.open() as f:
+            rows=list(csv.DictReader(f))
+        refine=sum(float(row['wall_s']) for row in rows)
+        cost.update(refinement_s=refine,mapping_s=online+refine,
+                    through_refinement_s=(int(rows[-1]['end_ns'])-start_ns)/1e9)
+    batches=out/'mapping/batches.csv'
+    if batches.exists():
+        with batches.open() as f:
+            rows=list(csv.DictReader(f))
+        cost['fused_online']={k:sum(int(row[k]) for row in rows) for k in ('views','updates','retries')}
+        cost['fused_online']['max_workspace_bytes']=max(int(row['workspace_bytes']) for row in rows)
+    return cost
 
 def sha(p):
     h=hashlib.sha256()
@@ -74,7 +117,7 @@ def run(args):
     (out/'mapping.yaml').write_text(yaml.safe_dump(c['mapping_parameters']))
     env=native_environment(c,out);sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1];sock.close()
     env['ROS_MASTER_URI']=f'http://127.0.0.1:{port}';env['ROS_HOSTNAME']='127.0.0.1'
-    children=[];logs=[];runtime=Runtime(out,c['runtime']['resource_interval_s']);status='failed';failure=None;start=time.monotonic()
+    children=[];logs=[];runtime=Runtime(out,c['runtime']['resource_interval_s']);status='failed';failure=None;start_ns=time.monotonic_ns();start=start_ns/1e9
     console=ConsoleReporter(out,c['runtime']['console_interval_s'])
     def launch(cmd,name,registered=True):
         f=(out/(name+'.log')).open('w');logs.append(f)
@@ -92,7 +135,7 @@ def run(args):
         raise InterruptedError('Run interrupted by signal '+str(signum))
     previous_term=signal.signal(signal.SIGTERM,interrupted)
     try:
-        console.event('SYSTEM', 'GOLD-SLAM | output='+str(destination))
+        console.event('SYSTEM', 'GOLD-SLAM v2 | output='+str(destination))
         core=launch(['roscore','-p',str(port)],'roscore',False)
         import xmlrpc.client
         master=xmlrpc.client.ServerProxy(env['ROS_MASTER_URI'])
@@ -104,7 +147,8 @@ def run(args):
         else:raise TimeoutError('ROS master')
         for k,v in c['frontend_parameters'].items():
             if master.setParam('gold_runner','/'+k,v)[0]!=1:raise RuntimeError('Cannot set ROS parameters')
-        frontend_cmd=[frontend,'_output:='+str(out/'frontend'),'_duration:='+str(c['input']['duration_s']),'_exposure_mode:=1','_rgb_mode:='+('2' if c['frontend']['blind_zone']['enabled'] else '0')]
+        frontend_cmd=[frontend,'_output:='+str(out/'frontend'),'_duration:='+str(c['input']['duration_s']),
+                      '_mapping_warmup_frames:='+str(c['input']['mapping_warmup_frames']),'_exposure_mode:=1','_rgb_mode:='+('2' if c['frontend']['blind_zone']['enabled'] else '0')]
         mapping_cmd=[mapper,'_config_path:='+str(out/'mapping.yaml'),'_result_path:='+str(out/'mapping/raw'),'_lpips_path:='+str(ROOT/'assets/weights')]
         if c['mapping']['enabled'] and c['runtime']['pipeline']=='streaming':
             console.set_phase('pipeline')
@@ -178,6 +222,10 @@ def run(args):
         for f in logs:f.close()
         runtime.close(status)
         result={'status':status,'failure':failure,'wall_s':time.monotonic()-start,'execution_mode':c['runtime']['pipeline'] if c['mapping']['enabled'] else 'frontend_only','wall_scope':'End-to-end elapsed wall time, including initialization, pipeline drain, refinement and final exports; overlapping stages counted once','config_sha256':sha(out/'effective_config.yaml'),'frontend_binary_sha256':sha(frontend),'input_bag':c['input']['bag'],'final_map':str(out/'refinement/model.bin') if status=='completed' and c['mapping']['enabled'] and c['refinement']['enabled'] else str(out/'mapping/raw/point_cloud.ply') if status=='completed' and c['mapping']['enabled'] else None}
+        if status=='completed' and c['mapping']['enabled']:
+            result['mapping_cost']=mapping_cost(out,start_ns)
+            result['run_start_ns'] = start_ns
+            result.update(processing_metrics(result['mapping_cost']))
         (out/'result.json').write_text(json.dumps(result,indent=2))
         if status!='completed':(destination/'summary.json').write_text(json.dumps(result,indent=2))
     from .output import finalize
@@ -191,7 +239,12 @@ def run(args):
         raise
     finally:
         console.close()
-    console.event('DONE',f"frames={summary['frames']}, total={summary['wall_s']:.2f}s | output={destination}")
+    if 'processing_fps' in summary:
+        timing = (f"frames={summary['processed_frames']}, processing={summary['processing_s']:.2f}s, "
+                  f"{summary['processing_fps']:.2f} FPS")
+    else:
+        timing = f"poses={summary['frames']}, wall={summary['wall_s']:.2f}s"
+    console.event('DONE', f"{timing} | output={destination}")
     paths=[]
     if summary['final_map']:paths.append('map='+summary['final_map'])
     if summary.get('trajectory_plots'):paths.append('trajectory plots='+summary['trajectory_plots'])

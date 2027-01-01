@@ -29,6 +29,8 @@ add_library(gold_rasterizer STATIC
  src/rasterizer/cuda_rasterizer/backward.cu src/rasterizer/cuda_rasterizer/rasterizer_impl.cu
  src/fused-ssim/ssim.cu)
 target_link_libraries(gold_rasterizer PUBLIC ${TORCH_LIBRARIES} CUDA::cudart ${Python3_LIBRARIES})
+add_library(gold_training STATIC src/batched/trainer.cpp)
+target_link_libraries(gold_training PUBLIC ${TORCH_LIBRARIES} CUDA::cudart)
 add_executable(gold_mapper src/mapping.cpp src/gaussian.cpp src/export.cpp
  src/third_person.cpp src/tinyply.cpp
  src/simple-knn/spatial.cu src/simple-knn/simple_knn.cu src/rasterizer/renderer.cpp)
@@ -53,3 +55,21 @@ if(GOLD_BUILD_TESTS)
  target_link_libraries(gold_daep_adaptive_test gold_rasterizer)
  add_test(NAME daep_adaptive COMMAND gold_daep_adaptive_test)
 endif()
+
+set(INSTANTGS "${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/instantgs")
+add_library(gold_batched STATIC src/batched/train.cu src/batched/selection.cu ${INSTANTGS}/common/radix_sort.cu)
+target_include_directories(gold_batched BEFORE PRIVATE ${INSTANTGS})
+target_link_libraries(gold_batched PUBLIC ${TORCH_LIBRARIES} CUDA::cudart)
+target_link_libraries(gold_mapper gold_training gold_batched)
+target_link_libraries(gold_refine gold_training gold_batched)
+if(GOLD_BUILD_TESTS)
+ add_executable(gold_batched_test ../../tests/batched_mapping_test.cpp)
+ target_link_libraries(gold_batched_test gold_training gold_batched gold_rasterizer)
+ add_test(NAME batched_erp COMMAND gold_batched_test)
+ set_tests_properties(batched_erp PROPERTIES SKIP_RETURN_CODE 77)
+endif()
+
+# HWC BGR bytes to planar normalized DAP input, independent of Torch ABI.
+add_library(gold_normalize SHARED ../../depth_estimation/normalize.cu)
+set_target_properties(gold_normalize PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+add_dependencies(gold_mapper gold_normalize)

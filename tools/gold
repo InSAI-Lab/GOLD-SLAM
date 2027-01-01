@@ -4,9 +4,12 @@
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # docker exec does not run the image entrypoint or an interactive shell.
+# ROS setup scripts parse their positional arguments.
+args=("$@")
+set --
 set +u
 if [[ -f /opt/ros/noetic/setup.bash ]]; then source /opt/ros/noetic/setup.bash; fi
 if [[ -f "$ROOT_DIR/build/ros/devel/setup.bash" ]]; then source "$ROOT_DIR/build/ros/devel/setup.bash"; fi
 set -u
 export PYTHONPATH="${ROOT_DIR}/python:${PYTHONPATH:-}"
-exec /usr/bin/python3 -m gold_slam.cli "$@"
+exec /usr/bin/python3 -m gold_slam.cli "${args[@]}"

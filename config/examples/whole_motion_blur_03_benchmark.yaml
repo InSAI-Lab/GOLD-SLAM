@@ -1,0 +1,15 @@
+# Use the coordinate frame and output settings of the 37-sequence benchmark.
+dataset: config/datasets/whole.yaml
+input:
+  bag: data/WHOLE/motion_blur_03/sensors.bag
+output:
+  directory: output/whole_motion_blur_03_benchmark
+  map_format: bin
+  keep_intermediates: true
+frontend_parameters:
+  uav:
+    gravity_align_en: false
+trajectory_visualization:
+  enabled: false
+runtime:
+  seed: 1

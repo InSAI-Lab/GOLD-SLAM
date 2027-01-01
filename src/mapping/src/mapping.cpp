@@ -113,7 +113,7 @@ bool mapExtensionDiagnosisEnabled()
     return value != nullptr && std::string(value) == "1";
 }
 
-void saveRgbTensor(const torch::Tensor& image, const std::string& path)
+cv::Mat saveRgbTensor(const torch::Tensor& image, const std::string& path)
 {
     torch::Tensor image_cpu = image.detach().clamp(0, 1).to(torch::kCPU)
                                   .permute({1, 2, 0}).contiguous()
@@ -124,11 +124,11 @@ void saveRgbTensor(const torch::Tensor& image, const std::string& path)
     cv::cvtColor(image_rgb, image_bgr, cv::COLOR_RGB2BGR);
     if (!cv::imwrite(path, image_bgr))
         throw std::runtime_error("Failed to save online RGB image: " + path);
+    return image_bgr;
 }
 
 void saveCausalDepthDiagnosis(const torch::Tensor& rendered_depth,
                               const torch::Tensor& rendered_final_transmittance,
-                              const torch::Tensor& valid_mask,
                               const std::string& diagnosis_dir,
                               const std::string& image_name)
 {
@@ -144,14 +144,6 @@ void saveCausalDepthDiagnosis(const torch::Tensor& rendered_depth,
     cv::patchNaNs(depth, 0.0);
     cv::patchNaNs(alpha, 0.0);
 
-    cv::Mat valid_region(height, width, CV_8UC1, cv::Scalar(255));
-    if (valid_mask.defined())
-    {
-        auto mask_cpu = valid_mask.detach().to(torch::kCPU).to(torch::kUInt8).contiguous();
-        cv::Mat mask(height, width, CV_8UC1, mask_cpu.data_ptr<uint8_t>());
-        valid_region = mask.clone() * 255;
-    }
-
     cv::Mat clipped_depth;
     cv::max(depth, 0.0, clipped_depth);
     cv::min(clipped_depth, 80.0, clipped_depth);
@@ -159,14 +151,13 @@ void saveCausalDepthDiagnosis(const torch::Tensor& rendered_depth,
     clipped_depth.convertTo(depth_u8, CV_8UC1, 255.0 / 80.0);
     cv::Mat depth_color;
     cv::applyColorMap(depth_u8, depth_color, cv::COLORMAP_TURBO);
-    depth_color.setTo(cv::Scalar(0, 0, 0), (depth <= 0.0f) | (valid_region == 0));
+    depth_color.setTo(cv::Scalar(0, 0, 0), depth <= 0.0f);
 
     cv::Mat clipped_alpha;
     cv::max(alpha, 0.0, clipped_alpha);
     cv::min(clipped_alpha, 1.0, clipped_alpha);
     cv::Mat alpha_u8;
     clipped_alpha.convertTo(alpha_u8, CV_8UC1, 255.0);
-    alpha_u8.setTo(0, valid_region == 0);
 
     cv::imwrite(diagnosis_dir + "/causal_depth/" + image_name, depth_color);
     cv::imwrite(diagnosis_dir + "/causal_alpha/" + image_name, alpha_u8);
@@ -209,21 +200,19 @@ void saveOnlineFrame(const std::shared_ptr<Camera>& camera,
 {
     torch::NoGradGuard no_grad;
     const auto render_pkg = render(camera, gaussians, background,
-                                   gaussians->apply_exposure_);
+                                   gaussians->apply_exposure_, false, 1.f, false);
     torch::Tensor valid_mask;
     if (camera->is_equirectangular_ && dataset->metric_mask_.defined())
         valid_mask = dataset->metric_mask_;
-    auto rendered = compositeMaskedImage(std::get<0>(render_pkg), valid_mask, background);
-    auto ground_truth = compositeMaskedImage(camera->original_image_, valid_mask, background);
-    saveRgbTensor(rendered, render_dir + "/" + camera->image_name_);
-    saveRgbTensor(ground_truth, gt_dir + "/" + camera->image_name_);
-    saveDisplayRender(camera, gaussians, render_dir);
+    auto preview = saveRgbTensor(std::get<0>(render_pkg), render_dir + "/" + camera->image_name_);
+    saveRgbTensor(camera->original_image_, gt_dir + "/" + camera->image_name_);
+    saveDisplayRender(camera, preview, render_dir);
     saveVisibilityDiagnosis(camera, gaussians, background,
                             fs::path(depth_metrics_path).parent_path().string(), "online");
     appendOnlineDepthMetric(camera, std::get<1>(render_pkg), valid_mask, depth_metrics_path);
     if (!diagnosis_dir.empty() && saveDiagnosticImages(camera->frame_index_))
         saveCausalDepthDiagnosis(std::get<1>(render_pkg), std::get<2>(render_pkg),
-                                 valid_mask, diagnosis_dir, camera->image_name_);
+                                 diagnosis_dir, camera->image_name_);
 }
 }  // namespace
 
@@ -484,8 +473,14 @@ void mapping(const YAML::Node& node, const std::string& result_path, const std::
         CostTimer frame_cost("mapping_frame",cur_frame.image_msg->header.stamp.toNSec());
         /// [2] add every frame
         t_start = std::chrono::steady_clock::now();
-        dataset->addFrame(cur_frame);
-        torch::cuda::synchronize();
+        const int stride=std::getenv("GOLD_PREVIEW_STRIDE")?std::stoi(std::getenv("GOLD_PREVIEW_STRIDE")):100;
+        const bool preview=!std::getenv("GOLD_FREEZE_CHECKPOINT") &&
+            std::getenv("ODGS_ABLATION_PREVIEWS") && (dataset->all_frame_num_+1)%stride==0;
+        const gold_evaluation::Options evaluation;
+        const bool retain_test=std::getenv("BUDGET_QUALITY") || preview ||
+            (evaluation.enabled() && dataset->all_frame_num_%evaluation.stride==0);
+        dataset->addFrame(cur_frame,retain_test);
+        if (dataset->is_keyframe_current_) torch::cuda::synchronize();
         t_end = std::chrono::steady_clock::now();
         const std::shared_ptr<Camera> current_camera = dataset->is_keyframe_current_
             ? dataset->train_cameras_.back()
@@ -500,9 +495,6 @@ void mapping(const YAML::Node& node, const std::string& result_path, const std::
         else
         {
             const auto cache_start = std::chrono::steady_clock::now();
-            const int stride=std::getenv("GOLD_PREVIEW_STRIDE")?std::stoi(std::getenv("GOLD_PREVIEW_STRIDE")):100;
-            const bool preview=!std::getenv("GOLD_FREEZE_CHECKPOINT") &&
-                std::getenv("ODGS_ABLATION_PREVIEWS") && (current_camera->frame_index_+1)%stride==0;
             if(std::getenv("BUDGET_QUALITY") || preview) {
                 fs::create_directories(nonkeyframe_cache_dir);
                 current_camera->offloadObservations(
@@ -603,10 +595,15 @@ void mapping(const YAML::Node& node, const std::string& result_path, const std::
     }
     std::cout << "\n     🎉 Runtime Statistics 🎉\n";
     std::cout << std::fixed << std::setprecision(2) << "\n        [Total Mapping Time] " << total_mapping_time << "s" << std::endl;
-    std::cout << std::fixed << std::setprecision(2) << "         1) Forward " << gaussians->t_forward_ << "s" << std::endl;
-    std::cout << std::fixed << std::setprecision(2) << "         2) Backward " << gaussians->t_backward_ << "s" << std::endl;
-    std::cout << std::fixed << std::setprecision(2) << "         3) Step " << gaussians->t_step_ << "s" << std::endl;
-    std::cout << std::fixed << std::setprecision(2) << "         4) CPU2GPU " << gaussians->t_tocuda_ << "s" << std::endl;
+    if (gaussians->batch_trainer_) {
+        std::cout << "         Fused ERP training. See batches.csv for view/update counts.\n";
+        gaussians->batch_trainer_.reset();
+    } else {
+        std::cout << std::fixed << std::setprecision(2) << "         1) Forward " << gaussians->t_forward_ << "s" << std::endl;
+        std::cout << std::fixed << std::setprecision(2) << "         2) Backward " << gaussians->t_backward_ << "s" << std::endl;
+        std::cout << std::fixed << std::setprecision(2) << "         3) Step " << gaussians->t_step_ << "s" << std::endl;
+        std::cout << std::fixed << std::setprecision(2) << "         4) CPU2GPU " << gaussians->t_tocuda_ << "s" << std::endl;
+    }
     std::cout << std::fixed << std::setprecision(2) << "        [Total Adding Time] " << total_adding_time << "s" << std::endl;
     std::cout << std::fixed << std::setprecision(2) << "        [Total Extending Time] " << total_extending_time << "s" << std::endl;
     std::cout << std::fixed << std::setprecision(2) << "        [Total Online Render Time] " << total_online_render_time << "s" << std::endl;

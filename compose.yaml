@@ -1,7 +1,7 @@
-name: gold-slam
+name: gold-slam-v2
 services:
   dev:
-    image: gold-slam:cu128
+    image: ${GOLD_IMAGE_TAG:-gold-slam:v2-cu128}
     gpus: all
     network_mode: host
     ipc: host

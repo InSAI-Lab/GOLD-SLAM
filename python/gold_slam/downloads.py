@@ -45,7 +45,7 @@ def download(asset, destination, retries=3):
                 return destination
             if offset > asset['bytes']:
                 raise ValueError('Partial file exceeds expected size')
-            headers = {'User-Agent': 'GOLD-SLAM model preparation', 'Accept-Encoding': 'identity'}
+            headers = {'User-Agent': 'GOLD-SLAM v2 model preparation', 'Accept-Encoding': 'identity'}
             if offset:
                 headers['Range'] = 'bytes=%d-' % offset
             print('Downloading %s (resume %.1f MiB)' % (destination.name, offset / 2**20), flush=True)

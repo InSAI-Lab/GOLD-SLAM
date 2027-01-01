@@ -70,10 +70,12 @@ void exportFinalMap(const std::shared_ptr<Dataset>& ds, std::shared_ptr<Gaussian
     for(int split=0;split<2;++split) {
         const auto& cameras=split?ds->test_cameras_:ds->train_cameras_;
         for(auto c:cameras) {
-            // Keep previews only at the configured source-frame stride.
-            if(c->frame_index_<0 || ((c->frame_index_+1)%(std::getenv("GOLD_PREVIEW_STRIDE")?std::stoi(std::getenv("GOLD_PREVIEW_STRIDE")):100)!=0))continue;
+            // A short online run still exports its last trained view.
+            const bool last_train = !split && c==cameras.back();
+            int stride=std::getenv("GOLD_PREVIEW_STRIDE")?std::stoi(std::getenv("GOLD_PREVIEW_STRIDE")):100;
+            if(c->frame_index_<0 || (!last_train && (c->frame_index_+1)%stride!=0))continue;
             if(split)c->reloadObservations();
-            auto pkg=render(c,pc,bg,pc->apply_exposure_);
+            auto pkg=render(c,pc,bg,pc->apply_exposure_,false,1.f,false);
             auto im=std::get<0>(pkg).clamp(0,1);
             auto alpha=(1-std::get<2>(pkg)).squeeze().clamp(0,1);
             auto gt=c->original_image_.cuda().clamp(0,1);

@@ -21,6 +21,7 @@
 #pragma once
 
 #include <memory>
+namespace gold_batch { class Trainer; }
 #include <string>
 #include <filesystem>
 #include <fstream>
@@ -108,7 +109,7 @@ public:
         }
     }
         
-    void addFrame(Frame& cur_frame);
+    void addFrame(Frame& cur_frame, bool retain_test=true);
     void setDiagnosisDirectory(const std::string& path) { diagnosis_dir_ = path; }
 
 public:
@@ -215,7 +216,7 @@ public:
         torch::Tensor& new_features_rest,
         torch::Tensor& new_opacities,
         torch::Tensor& new_scaling,
-        torch::Tensor& new_rotation);
+        torch::Tensor& new_rotation, const torch::Tensor& survivors);
 
 public:
     int sh_degree_;
@@ -229,6 +230,7 @@ public:
     double map_extension_depth_rescued_opacity_;
     double map_extension_depth_rescued_scale_multiplier_;
     daep_adaptive::State daep_adaptive_;
+    int64_t before_last_insertion_ = 0;
 
     double position_lr_;
     double feature_lr_;
@@ -273,6 +275,7 @@ public:
 
     std::shared_ptr<torch::optim::Adam> optimizer_;
     std::shared_ptr<SparseGaussianAdam> sparse_optimizer_;
+    std::shared_ptr<gold_batch::Trainer> batch_trainer_;
 
     std::shared_ptr<torch::optim::Adam> exposure_optimizer_;
 
@@ -300,7 +303,6 @@ torch::Tensor compositeMaskedImage(const torch::Tensor& image,
                                    const torch::Tensor& valid_mask,
                                    const torch::Tensor& background);
 
-// Display rendering with the training mask and background conventions.
-void saveDisplayRender(const std::shared_ptr<Camera>& camera,
-                       const std::shared_ptr<GaussianModel>& pc,
+// Reuse the full-frame preview without a second rasterization.
+void saveDisplayRender(const std::shared_ptr<Camera>& camera, const cv::Mat& image,
                        const std::string& metric_render_dir);

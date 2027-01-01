@@ -36,9 +36,11 @@ void VIOManager::updateState(cv::Mat img, int level)
 
   const int H_DIM = total_points * patch_size_total;
   z.resize(H_DIM);
-  z.setZero();
   H_sub.resize(H_DIM, 7);
-  H_sub.setZero();
+  VectorXd ordered_error(total_points);
+  const bool audit_patch=level==0 && feature_audit.is_open();
+  const bool audit_correlation=dap_correlation_audit.is_open();
+  std::vector<odgs::BrightnessPrior> brightness(total_points);
   dap_weights.assign(total_points,0.0);
   VectorXd shared_jacobian=VectorXd::Zero(H_DIM);
   VectorXd raw_error=VectorXd::Zero(total_points),pose_energy_before=VectorXd::Zero(total_points);
@@ -58,7 +60,7 @@ void VIOManager::updateState(cv::Mat img, int level)
     Jdp_dt = Rci * Rwi.transpose();
     
     double error = 0.0;
-    VectorXd ordered_error=VectorXd::Zero(total_points);
+    ordered_error.setZero();
     int n_meas = 0;
   
     #ifdef MP_EN
@@ -104,22 +106,29 @@ void VIOManager::updateState(cv::Mat img, int level)
       if(!std::all_of(P.begin()+patch_size_total*level,P.begin()+patch_size_total*(level+1),[](float v){return std::isfinite(v);})) continue;
       double inv_ref_expo = visual_submap->inv_expo_list[i];
 
+      // Adjacent residuals share the same four finite-difference samples.
+      // Interpolate each location once, including a one-pixel halo.
+      const int stride=patch_size+2;
+      thread_local std::vector<float> patch_pixels;
+      patch_pixels.resize(stride*stride);
+      for(int y=0;y<stride;++y) {
+        const int py=v_ref_i+(y-1-patch_size_half)*scale;
+        for(int x=0;x<stride;++x) {
+          const int px=u_ref_i+(x-1-patch_size_half)*scale;
+          patch_pixels[y*stride+x]=
+              w_ref_tl*odgs::pixel(img,px,py,erp!=nullptr) +
+              w_ref_tr*odgs::pixel(img,px+scale,py,erp!=nullptr) +
+              w_ref_bl*odgs::pixel(img,px,py+scale,erp!=nullptr) +
+              w_ref_br*odgs::pixel(img,px+scale,py+scale,erp!=nullptr);
+        }
+      }
       for (int x = 0; x < patch_size; x++)
       {
-        const int py=v_ref_i+(x-patch_size_half)*scale;
         for (int y = 0; y < patch_size; ++y)
         {
-        const int px=u_ref_i+(y-patch_size_half)*scale;
-          float du =
-              0.5f *
-              ((w_ref_tl * odgs::pixel(img,px+(1)*scale,py+(0)*scale,erp!=nullptr) + w_ref_tr * odgs::pixel(img,px+(2)*scale,py+(0)*scale,erp!=nullptr) + w_ref_bl * odgs::pixel(img,px+(1)*scale,py+(1)*scale,erp!=nullptr) +
-                w_ref_br * odgs::pixel(img,px+(2)*scale,py+(1)*scale,erp!=nullptr)) -
-               (w_ref_tl * odgs::pixel(img,px+(-1)*scale,py+(0)*scale,erp!=nullptr) + w_ref_tr * odgs::pixel(img,px+(0)*scale,py+(0)*scale,erp!=nullptr) + w_ref_bl * odgs::pixel(img,px+(-1)*scale,py+(1)*scale,erp!=nullptr) + w_ref_br * odgs::pixel(img,px+(0)*scale,py+(1)*scale,erp!=nullptr)));
-          float dv =
-              0.5f *
-              ((w_ref_tl * odgs::pixel(img,px+(0)*scale,py+(1)*scale,erp!=nullptr) + w_ref_tr * odgs::pixel(img,px+(1)*scale,py+(1)*scale,erp!=nullptr) + w_ref_bl * odgs::pixel(img,px+(0)*scale,py+(2)*scale,erp!=nullptr) +
-                w_ref_br * odgs::pixel(img,px+(1)*scale,py+(2)*scale,erp!=nullptr)) -
-               (w_ref_tl * odgs::pixel(img,px+(0)*scale,py+(-1)*scale,erp!=nullptr) + w_ref_tr * odgs::pixel(img,px+(1)*scale,py+(-1)*scale,erp!=nullptr) + w_ref_bl * odgs::pixel(img,px+(0)*scale,py+(0)*scale,erp!=nullptr) + w_ref_br * odgs::pixel(img,px+(1)*scale,py+(0)*scale,erp!=nullptr)));
+          const int center=(x+1)*stride+y+1;
+          const float du=.5f*(patch_pixels[center+1]-patch_pixels[center-1]);
+          const float dv=.5f*(patch_pixels[center+stride]-patch_pixels[center-stride]);
 
           Jimg << du, dv;
           double exposure_scale=1.;
@@ -131,8 +140,7 @@ void VIOManager::updateState(cv::Mat img, int level)
           JdR = Jdphi * Jdphi_dR + Jdp * Jdp_dR;
           Jdt = Jdp * Jdp_dt;
 
-          double cur_value =
-              w_ref_tl * odgs::pixel(img,px+(0)*scale,py+(0)*scale,erp!=nullptr) + w_ref_tr * odgs::pixel(img,px+(1)*scale,py+(0)*scale,erp!=nullptr) + w_ref_bl * odgs::pixel(img,px+(0)*scale,py+(1)*scale,erp!=nullptr) + w_ref_br * odgs::pixel(img,px+(1)*scale,py+(1)*scale,erp!=nullptr);
+          const double cur_value=patch_pixels[center];
           double res = state->inv_expo_time * cur_value - inv_ref_expo * P[patch_size_total * level + x * patch_size + y];
           double exposure_jacobian=cur_value;
           if(exposure_mode==2) {
@@ -145,7 +153,7 @@ void VIOManager::updateState(cv::Mat img, int level)
             res/=exposure_scale;
             exposure_jacobian=cur_value/exposure_scale-numerator*state->inv_expo_time/(2*exposure_scale*exposure_scale*exposure_scale);
           }
-          raw_error(i)+=res*res/patch_size_total;
+          if(audit_patch) raw_error(i)+=res*res/patch_size_total;
 
           z(i * patch_size_total + x * patch_size + y) = res;
 
@@ -179,10 +187,13 @@ void VIOManager::updateState(cv::Mat img, int level)
         if(!point || point->dap_source) continue;
         const int row=i*patch_size_total;
         if(H_sub.block(row,0,patch_size_total,6).squaredNorm()==0.) continue;
-        const auto& patch=visual_submap->warp_patch[i];
-        Eigen::VectorXd reference(patch_size_total);
-        for(int j=0;j<patch_size_total;++j)reference(j)=patch[level*patch_size_total+j];
-        odgs::whitenSupportedGain(H_sub,z,row,reference,img_point_cov,gain_std);
+        auto& prior=brightness[i];
+        if(!prior.ready) {
+          const float* ref=visual_submap->warp_patch[i].data()+level*patch_size_total;
+          prior.prepare(Eigen::Map<const Eigen::VectorXf>(ref,patch_size_total).cast<double>(),
+                        img_point_cov,gain_std);
+        }
+        prior.apply(H_sub,z,row);
         ordered_error(i)=z.segment(row,patch_size_total).squaredNorm();
         visual_submap->errors[i]=ordered_error(i);
       }
@@ -195,7 +206,7 @@ void VIOManager::updateState(cv::Mat img, int level)
     std::map<std::pair<int,int>,std::vector<int>> groups;
     for(int k=0;k<total_points;++k) {
       auto* point=visual_submap->voxel_points[k];
-      if(!point)continue;
+      if(!point || (!audit_patch && !audit_correlation && !point->dap_source))continue;
       double energy=H_sub.block(k*patch_size_total,0,patch_size_total,6).squaredNorm();
       pose_energy_before(k)=energy;
       if(point->dap_source) {
@@ -204,7 +215,7 @@ void VIOManager::updateState(cv::Mat img, int level)
           groups[{point->dap_birth,point->dap_region}].push_back(k*patch_size_total+j);
       } else lidar_pose+=energy;
     }
-    double residual_before=z.squaredNorm(), shared_norm=0;
+    double residual_before=audit_correlation?z.squaredNorm():0., shared_norm=0;
     if(dap_correlation_mode!=0)for(const auto& group:groups) {
       const auto& rows=group.second;
       double norm=0, dot_z=0;
@@ -229,7 +240,7 @@ void VIOManager::updateState(cv::Mat img, int level)
       }
     }
     double dap_pose_after=0;
-    for(int k=0;k<total_points;++k)if(visual_submap->voxel_points[k] && visual_submap->voxel_points[k]->dap_source)
+    if(audit_correlation)for(int k=0;k<total_points;++k)if(visual_submap->voxel_points[k] && visual_submap->voxel_points[k]->dap_source)
       dap_pose_after+=H_sub.block(k*patch_size_total,0,patch_size_total,6).squaredNorm();
     if(dap_correlation_audit.is_open())dap_correlation_audit<<frame_count<<','<<level<<','<<iteration<<','
       <<groups.size()<<','<<dap_pose_before<<','<<dap_pose_after<<','<<lidar_pose<<','
@@ -262,7 +273,7 @@ void VIOManager::updateState(cv::Mat img, int level)
 
     if (error <= last_error)
     {
-      if(level==0)for(int k=0;k<total_points;++k) {
+      if(audit_patch)for(int k=0;k<total_points;++k) {
         auto* point=visual_submap->voxel_points[k];if(!point)continue;
         point->audit_rms=std::sqrt(raw_error(k));point->audit_before=pose_energy_before(k);
         point->audit_after=H_sub.block(k*patch_size_total,0,patch_size_total,6).squaredNorm();

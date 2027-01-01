@@ -21,6 +21,7 @@
  */
 
 #include "gaussian.h"
+#include "batched/trainer.h"
 #include "keyframe_sampling.h"
 #include "tensor_utils.h"
 #include "loss_utils.h"
@@ -142,20 +143,9 @@ torch::Tensor compositeMaskedImage(const torch::Tensor& image,
     return image * valid + bg * (1.0f - valid);
 }
 
-void saveDisplayRender(const std::shared_ptr<Camera>& camera,
-                       const std::shared_ptr<GaussianModel>& pc,
+void saveDisplayRender(const std::shared_ptr<Camera>& camera, const cv::Mat& image,
                        const std::string& metric_render_dir)
 {
-    torch::NoGradGuard no_grad;
-    auto background = torch::zeros({3}, torch::TensorOptions().dtype(torch::kFloat32).device(torch::kCUDA));
-    // Render display output separately from metric evaluation.
-    auto pkg = render(camera, pc, background, pc->apply_exposure_, false, 1.0f, false);
-    // Use the same RGB compositing as training and evaluation.
-    auto display = std::get<0>(pkg);
-    auto rgb = display.detach().clamp(0, 1).to(torch::kCPU)
-        .permute({1, 2, 0}).contiguous().mul(255).to(torch::kUInt8);
-    cv::Mat image(camera->image_height_, camera->image_width_, CV_8UC3, rgb.data_ptr<uint8_t>());
-    cv::cvtColor(image, image, cv::COLOR_RGB2BGR);
     const fs::path metric_dir(metric_render_dir);
     const auto directory = metric_dir.parent_path() / "display" / metric_dir.filename();
     fs::create_directories(directory);
@@ -255,7 +245,7 @@ std::vector<PixelPosition> selectFromDepthCompletion(const cv::Mat& depth_A, con
     return result;
 }
 
-void Dataset::addFrame(Frame& cur_frame)
+void Dataset::addFrame(Frame& cur_frame, bool retain_test)
 {
     const std::string ablation = std::getenv("ODGS_SYSTEM_ABLATION") ? std::getenv("ODGS_SYSTEM_ABLATION") : "full";
     const bool dap_only = ablation == "dap_only";
@@ -287,7 +277,7 @@ void Dataset::addFrame(Frame& cur_frame)
     /// depth
     cv_bridge::CvImagePtr dp_ptr;
     dp_ptr = cv_bridge::toCvCopy(cur_frame.depth_msg, sensor_msgs::image_encodings::TYPE_32FC1);
-    cv::Mat lidar_depth = dp_ptr->image.clone();  // metric float32, sparse LiDAR measurements
+    cv::Mat lidar_depth = dp_ptr->image;  // metric float32, sparse LiDAR measurements
     const bool use_erp_valid_mask = equirectangular_ && !metric_mask_cv_.empty();
     if (use_erp_valid_mask)
     {
@@ -295,14 +285,14 @@ void Dataset::addFrame(Frame& cur_frame)
         lidar_depth_pixels_filtered_mask = cv::countNonZero(filtered);
         lidar_depth.setTo(0.0f, metric_mask_cv_ == 0);
     }
-    cv::Mat evaluation_lidar = lidar_depth.clone();
+    cv::Mat evaluation_lidar = dap_only ? lidar_depth.clone() : lidar_depth;
     if (dap_only) lidar_depth.setTo(0.0f);
-    cv::Mat depth_map = lidar_depth.clone();
+    cv::Mat depth_map = lidar_depth;
     if (cur_frame.dap_depth_msg)
     {
         cv::Mat dap_depth;
         auto dap_ptr = cv_bridge::toCvCopy(cur_frame.dap_depth_msg, sensor_msgs::image_encodings::TYPE_32FC1);
-        dap_depth = dap_ptr->image.clone();
+        dap_depth = dap_ptr->image;
         if (dap_depth.size() != depth_map.size())
             throw std::runtime_error("DAP ERP depth size does not match the input image");
         if (use_erp_valid_mask)
@@ -333,6 +323,7 @@ void Dataset::addFrame(Frame& cur_frame)
             dap_scale = *middle;
         }
         has_dap_fusion = true;
+        depth_map.release();
         depth_map = dap_depth * dap_scale;
         lidar_depth.copyTo(depth_map, lidar_depth > 0.0f);
         if ((all_frame_num_ + 1) % select_every_k_frame_ == 0)
@@ -526,9 +517,12 @@ void Dataset::addFrame(Frame& cur_frame)
     }
 
     /// train & test
-    cv::Mat lidar_valid_mask = lidar_depth > 0.0f;
-    auto lidar_valid_tensor = torch::from_blob(
-        lidar_valid_mask.data, {height, width}, torch::TensorOptions().dtype(torch::kUInt8)).clone();
+    torch::Tensor lidar_valid_tensor;
+    if (is_keyframe || retain_test) {
+        cv::Mat lidar_valid_mask = lidar_depth > 0.0f;
+        lidar_valid_tensor = torch::from_blob(
+            lidar_valid_mask.data, {height, width}, torch::TensorOptions().dtype(torch::kUInt8)).clone();
+    }
     if ((all_frame_num_ + 1) % select_every_k_frame_ == 0)
     {
         is_keyframe_current_ = true;
@@ -676,15 +670,18 @@ void Dataset::addFrame(Frame& cur_frame)
         is_keyframe_current_ = false;
         std::shared_ptr<Camera> cam = std::make_shared<Camera>();
 
-        cam->original_image_ = tensor_utils::cvMat2TorchTensor_Float32(image_rgb, torch::kCPU);
-        cv::Mat& supervision_depth =
-            dap_only ? evaluation_lidar : ((cur_frame.dap_depth_msg && !dap_dense_depth_supervision_) ? lidar_depth : depth_map);
-        cam->original_depth_ = tensor_utils::cvMat2TorchTensor_Float32(supervision_depth, torch::kCPU);
-        cam->diagnostic_depth_ = supervision_depth.data == depth_map.data
-            ? cam->original_depth_
-            : tensor_utils::cvMat2TorchTensor_Float32(depth_map, torch::kCPU);
-        cam->lidar_valid_mask_ = lidar_valid_tensor;
-
+        // All frames still supply coloured LiDAR seeds, pose and audit data.
+        // Materialize test tensors only when a consumer will read them.
+        if (retain_test) {
+            cam->original_image_ = tensor_utils::cvMat2TorchTensor_Float32(image_rgb, torch::kCPU);
+            cv::Mat& supervision_depth =
+                dap_only ? evaluation_lidar : ((cur_frame.dap_depth_msg && !dap_dense_depth_supervision_) ? lidar_depth : depth_map);
+            cam->original_depth_ = tensor_utils::cvMat2TorchTensor_Float32(supervision_depth, torch::kCPU);
+            cam->diagnostic_depth_ = supervision_depth.data == depth_map.data
+                ? cam->original_depth_
+                : tensor_utils::cvMat2TorchTensor_Float32(depth_map, torch::kCPU);
+            cam->lidar_valid_mask_ = lidar_valid_tensor;
+        }
         std::stringstream ss;
         ss << std::setw(4) << std::setfill('0') << all_frame_num_;
         std::string formatted_str = ss.str();
@@ -897,28 +894,25 @@ void GaussianModel::initialize(const std::shared_ptr<Dataset>& dataset)
         num = static_cast<int>(seed_indices.size());
     }
     assert(num > 0);
-    torch::Tensor fused_point_cloud = torch::zeros({num, 3}, torch::kFloat32).cuda();  // (n, 3)
-    int deg_2 = (sh_degree_ + 1) * (sh_degree_ + 1);
-    torch::Tensor features = torch::zeros({num, 3, deg_2}, torch::kFloat32).cuda();  // (n, 3, 16)
-    torch::Tensor scales = torch::zeros({num}, torch::kFloat32).cuda();
-
-    double f = (dataset->fx_ + dataset->fy_) / 2;
-    for (int i = 0; i < num; ++i) 
-    {
-        const int seed_index = seed_indices[i];
-        auto& pt_w = dataset->pointcloud_[seed_index];
-        auto& color = dataset->pointcolor_[seed_index];
-        fused_point_cloud.index({i, 0}) = pt_w.x();
-        fused_point_cloud.index({i, 1}) = pt_w.y();
-        fused_point_cloud.index({i, 2}) = pt_w.z();
-        features.index({i, 0, 0}) = RGB2SH(color.x());
-        features.index({i, 1, 0}) = RGB2SH(color.y());
-        features.index({i, 2, 0}) = RGB2SH(color.z());
-
-        double d = dataset->pointdepth_[seed_index];
-        scales.index({i}) = std::log(scaling_scale_ * d / f);
+    // Pack the host observations once instead of issuing seven scalar GPU
+    // writes per seed. Preserve the original colour and scale formulae.
+    const int deg_2 = (sh_degree_ + 1) * (sh_degree_ + 1);
+    const double f = (dataset->fx_ + dataset->fy_) / 2;
+    auto seeds = torch::empty({num, 7}, torch::kFloat32);
+    auto data = seeds.accessor<float, 2>();
+    for (int i=0; i<num; ++i) {
+        const int id = seed_indices[i];
+        for (int c=0; c<3; ++c) {
+            data[i][c] = dataset->pointcloud_[id][c];
+            data[i][3+c] = RGB2SH(dataset->pointcolor_[id][c]);
+        }
+        data[i][6] = std::log(scaling_scale_ * dataset->pointdepth_[id] / f);
     }
-    scales = scales.unsqueeze(1).repeat({1, 3});  // (n, 3)
+    auto packed = seeds.cuda();
+    auto fused_point_cloud = packed.narrow(1,0,3).contiguous();
+    auto features = torch::zeros({num,3,deg_2},packed.options());
+    features.select(2,0).copy_(packed.narrow(1,3,3));
+    auto scales = packed.narrow(1,6,1).repeat({1,3});
     torch::Tensor rots = torch::zeros({num, 4}, torch::kFloat32).cuda();  // (n, 4)
     rots.index({torch::indexing::Slice(), 0}) = 1;
     torch::Tensor opacities = general_utils::inverse_sigmoid(0.1f * torch::ones({num, 1}, torch::kFloat32).cuda());  // (n, 1)
@@ -1110,7 +1104,7 @@ void GaussianModel::densificationPostfix(
     torch::Tensor& new_features_rest,
     torch::Tensor& new_opacities,
     torch::Tensor& new_scaling,
-    torch::Tensor& new_rotation)
+    torch::Tensor& new_rotation, const torch::Tensor& survivors)
 {
     std::vector<torch::Tensor> optimizable_tensors(6);
     std::vector<torch::Tensor> tensors_dict = 
@@ -1134,7 +1128,7 @@ void GaussianModel::densificationPostfix(
 
         auto old_param_impl = param.unsafeGetTensorImpl();
 
-        param = torch::cat({param, extension_tensor}, /*dim=*/0).requires_grad_();
+        param = gold_batch::appendRows(param,survivors,extension_tensor).requires_grad_();
         group.params()[0] = param;
 
         auto new_param_impl = param.unsafeGetTensorImpl();
@@ -1144,8 +1138,8 @@ void GaussianModel::densificationPostfix(
         {
             auto stored_state = state_it->second;
 
-            stored_state.exp_avg = torch::cat({stored_state.exp_avg, torch::zeros_like(extension_tensor)}, /*dim=*/0);
-            stored_state.exp_avg_sq = torch::cat({stored_state.exp_avg_sq, torch::zeros_like(extension_tensor)}, /*dim=*/0);
+            stored_state.exp_avg = gold_batch::appendRows(stored_state.exp_avg,survivors,extension_tensor,true);
+            stored_state.exp_avg_sq = gold_batch::appendRows(stored_state.exp_avg_sq,survivors,extension_tensor,true);
 
             optimizer_state.erase(state_it);
 
@@ -1256,7 +1250,7 @@ static void saveDepthDiagnosis(const std::shared_ptr<Camera>& camera,
     {
         cv::Mat fused_valid, rendered_valid;
         cv::Mat fused_valid_mask = (fused > 0.0f) & valid_region;
-        cv::Mat rendered_valid_mask = (rendered > 0.0f) & valid_region;
+        cv::Mat rendered_valid_mask = rendered > 0.0f;
         fused.copyTo(fused_valid, fused_valid_mask);
         rendered.copyTo(rendered_valid, rendered_valid_mask);
         double fused_max = 0.0, rendered_max = 0.0;
@@ -1412,7 +1406,8 @@ void extend(const std::shared_ptr<Dataset>& dataset, std::shared_ptr<GaussianMod
 {
     torch::NoGradGuard no_grad;
     if(daeo::denseSelected(dataset->all_frame_num_-1))daeo::snapshot(dataset,pc,"predelete");
-    lidar_free_space::apply(dataset, pc);
+    torch::Tensor survivors;
+    lidar_free_space::apply(dataset, pc, survivors);
     if(daeo::denseSelected(dataset->all_frame_num_-1))daeo::snapshot(dataset,pc,"postdelete");
     torch::Tensor bg;
     if (pc->white_background_) bg = torch::ones({3}, torch::kFloat32).cuda();
@@ -1490,32 +1485,10 @@ void extend(const std::shared_ptr<Dataset>& dataset, std::shared_ptr<GaussianMod
     auto pixels = torch::stack({x_pixel, y_pixel}, 1);  // (n, 2)
     pixels = pixels.floor().to(torch::kInt32);
 
-    auto pixels_float = pixels.to(torch::kFloat32);
-    auto pixels_with_depth = torch::cat({pixels_float, depths.unsqueeze(1)}, 1).to(torch::kCPU);
-    auto pixels_depth_a = pixels_with_depth.accessor<float, 2>();
-
-    std::unordered_map<std::string, std::pair<int, float>> pixel_depth_map;
-    for (int i = 0; i < pixels_with_depth.size(0); ++i) {
-        int x = static_cast<int>(pixels_depth_a[i][0]);
-        int y = static_cast<int>(pixels_depth_a[i][1]);
-        float depth = pixels_depth_a[i][2];
-        
-        std::string key = std::to_string(x) + "_" + std::to_string(y);
-        if (!pixel_depth_map.count(key) || depth < pixel_depth_map[key].second) {
-            pixel_depth_map[key] = {i, depth};
-        }
-    }
-
-    std::vector<int64_t> keep_indices;
-    for (const auto& item : pixel_depth_map) {
-        keep_indices.push_back(item.second.first);
-    }
-
-    auto keep_indices_tensor = torch::from_blob(
-        keep_indices.data(), 
-        {static_cast<int64_t>(keep_indices.size())}, 
-        torch::kInt64
-    ).to(points.device());
+    // First select the nearest point per pixel, including both sensors.
+    // Preserve source indices so DAP points bypass only the patch filter.
+    auto nearest = gold_batch::nearestMask(pixels,depths,W,H,1);
+    auto keep_indices_tensor = torch::nonzero(nearest).flatten();
     auto filtered_points = points.index_select(0, keep_indices_tensor);
     auto filtered_colors = colors.index_select(0, keep_indices_tensor);
     auto filtered_depths_in_rsp_frame = depths_in_rsp_frame.index_select(0, keep_indices_tensor);
@@ -1546,35 +1519,49 @@ void extend(const std::shared_ptr<Dataset>& dataset, std::shared_ptr<GaussianMod
     if (!depthAwareMapExtensionEnabled()) depth_rescued = torch::zeros_like(depth_rescued);
     auto valid_flag = geometrically_valid & (alpha_open | depth_rescued);
 
+    // Project trained evidence into the *incoming* keyframe. Only modify
+    // the decision for well covered, depth-consistent surface observations.
+    // Missing evidence is not evidence of a well reconstructed surface.
+    if (pc->batch_trainer_) {
+        auto maps=pc->batch_trainer_->consumeProbes(*pc->sparse_optimizer_,viewpoint_cam->world_view_transform_);
+        if (maps.defined()) {
+            TORCH_CHECK(maps.size(1)==H && maps.size(2)==W);
+            auto match=[&](const torch::Tensor& radial) {
+                return torch::abs(radial-filtered_projected_depths)<=closer_depth_threshold;
+            };
+            auto stable=geometrically_valid & rendered_depth_valid & (candidate_alpha>=.96)
+                         & match(candidate_rendered_depth) & (~depth_rescued);
+            auto seen=match(maps[0].index({y_coords,x_coords}));
+            auto detail=match(maps[1].index({y_coords,x_coords}));
+            // Only measured returns can reopen saturated geometry.
+            auto reopen=stable & (~alpha_open) & detail & (~filtered_is_dap);
+            auto duplicate=stable & alpha_open & seen & (~detail);
+            valid_flag=(valid_flag & (~duplicate)) | reopen;
+            if(std::getenv("GOLD_SAVE_INTERMEDIATES") && std::getenv("COST_OUTPUT")) {
+                auto path=std::string(std::getenv("COST_OUTPUT"))+"/probes.csv";
+                bool head=!fs::exists(path);
+                std::ofstream out(path,std::ios::app);
+                if(head) out<<"frame,duplicates,reopened\n";
+                auto changes=torch::stack({duplicate.sum(),reopen.sum()}).cpu();
+                out<<viewpoint_cam->frame_index_<<','<<changes[0].item<int64_t>()<<','
+                   <<changes[1].item<int64_t>()<<'\n';
+            }
+        }
+    }
     // Subsample only after both extend paths have admitted their candidates.
     if (dataset->lidar_patch_size_ > 0)
     {
-        auto eligible_cpu = valid_flag.to(torch::kCPU).contiguous();
-        const bool* eligible = eligible_cpu.data_ptr<bool>();
-        LidarPatchSampler sampler(W, H, dataset->lidar_patch_size_);
-        std::vector<uint8_t> keep(keep_indices.size(), 0);
-        for (size_t i = 0; i < keep_indices.size(); ++i)
-        {
-            if (!eligible[i]) continue;
-            const int64_t source = keep_indices[i];
-            if (source >= raw_lidar_candidates)
-                keep[i] = 1;
-            else
-                sampler.consider(static_cast<int>(i),
-                    static_cast<int>(pixels_depth_a[source][0]),
-                    static_cast<int>(pixels_depth_a[source][1]), pixels_depth_a[source][2]);
-        }
-        for (int index : sampler.indices())
-            if (index >= 0) keep[index] = 1;
-        valid_flag = torch::from_blob(keep.data(),
-            {static_cast<int64_t>(keep.size())}, torch::kUInt8)
-            .to(points.device()).to(torch::kBool);
+        auto winners=gold_batch::nearestMask(filtered_pixels,filtered_projected_depths,W,H,
+                                              dataset->lidar_patch_size_,valid_flag & ~filtered_is_dap);
+        valid_flag = winners | (valid_flag & filtered_is_dap);
     }
 
+    // Compact once, then gather all attributes with the same stable index.
+    auto accepted=torch::nonzero(valid_flag).flatten();
     auto filtered_pkg = std::make_tuple(
-        filtered_points.index({valid_flag, torch::indexing::Slice()}),
-        filtered_colors.index({valid_flag, torch::indexing::Slice()}),
-        filtered_depths_in_rsp_frame.index({valid_flag}));
+        filtered_points.index_select(0,accepted),
+        filtered_colors.index_select(0,accepted),
+        filtered_depths_in_rsp_frame.index_select(0,accepted));
 
     if (mapExtensionDiagnosisEnabled() && !dataset->diagnosis_dir_.empty())
     {
@@ -1665,9 +1652,9 @@ void extend(const std::shared_ptr<Dataset>& dataset, std::shared_ptr<GaussianMod
         const auto inserted = torch::stack({x_pixel, y_pixel, depths}, 1)
             .index_select(0, keep_indices_tensor).index({valid_flag})
             .to(torch::kCPU).contiguous();
-        const auto inserted_source = filtered_is_dap.index({valid_flag})
+        const auto inserted_source = filtered_is_dap.index_select(0,accepted)
             .to(torch::kCPU).to(torch::kInt32).contiguous();
-        const auto inserted_rescue = depth_rescued.index({valid_flag})
+        const auto inserted_rescue = depth_rescued.index_select(0,accepted)
             .to(torch::kCPU).to(torch::kInt32).contiguous();
         const auto centers = inserted.accessor<float, 2>();
         const auto sources = inserted_source.accessor<int32_t, 1>();
@@ -1692,21 +1679,15 @@ void extend(const std::shared_ptr<Dataset>& dataset, std::shared_ptr<GaussianMod
     torch::Tensor fused_color = RGB2SH(std::get<1>(filtered_pkg));
     int num = fused_point_cloud.size(0);
     int deg_2 = (pc->sh_degree_ + 1) * (pc->sh_degree_ + 1);
-    torch::Tensor features = torch::zeros({num, 3, deg_2}, torch::kFloat32).cuda();  // (n, 3, 16)
-    features.index({torch::indexing::Slice(), torch::indexing::Slice(0, 3), 0}) = fused_color;
-    torch::Tensor features_dc = features.index({torch::indexing::Slice(),
-                          torch::indexing::Slice(),
-                          torch::indexing::Slice(0, 1)}).transpose(1, 2).contiguous();  // (n, 1, 3)
-    torch::Tensor features_rest = features.index({torch::indexing::Slice(),
-                          torch::indexing::Slice(),
-                          torch::indexing::Slice(1, features.size(2))}).transpose(1, 2).contiguous();  // (n, 15, 3)
+    auto features_dc = fused_color.unsqueeze(1).contiguous();
+    auto features_rest = torch::zeros({num,deg_2-1,3},fused_color.options());
     torch::Tensor scales = torch::log(pc->scaling_scale_ * std::get<2>(filtered_pkg) / focal).unsqueeze(1).repeat({1, 3});  // (n, 3)
     torch::Tensor rots = torch::zeros({num, 4}, torch::kFloat32).cuda();  // (n, 4)
     rots.index({torch::indexing::Slice(), 0}) = 1;
     torch::Tensor opacities = general_utils::inverse_sigmoid(0.1f * torch::ones({num, 1}, torch::kFloat32).cuda());  // (n, 1)
 
     // Assign depth-rescued opacity after selecting seed pixels.
-    const auto accepted_depth_rescued = depth_rescued.index({valid_flag});
+    const auto accepted_depth_rescued = depth_rescued.index_select(0,accepted);
     if (pc->map_extension_depth_rescued_scale_multiplier_ != 1.0)
     {
         // Stored scales are logarithms; multiply all three linear axes equally.
@@ -1732,9 +1713,9 @@ void extend(const std::shared_ptr<Dataset>& dataset, std::shared_ptr<GaussianMod
                << pc->map_extension_depth_rescued_scale_multiplier_ << '\n';
     }
     daeo::append(dataset, pc, fused_point_cloud, scales, rots, opacities,
-                 filtered_is_dap.index({valid_flag}), accepted_depth_rescued);
+                 filtered_is_dap.index_select(0,accepted), accepted_depth_rescued);
     pc->daep_adaptive_.append(accepted_depth_rescued, dataset->all_frame_num_ - 1, pc->xyz_.size(0));
-    pc->densificationPostfix(fused_point_cloud, features_dc, features_rest, opacities, scales, rots);
+    pc->densificationPostfix(fused_point_cloud, features_dc, features_rest, opacities, scales, rots, survivors);
 
     std::cout << std::fixed << std::setprecision(2) 
               << "\033[1;32m Insert " << double(fused_point_cloud.size(0)) / 1000 
@@ -1831,6 +1812,44 @@ double optimize(const std::shared_ptr<Dataset>& dataset, std::shared_ptr<Gaussia
     // GPU work is synchronized at the keyframe boundary in mapping.cpp.
     pc->t_end_ = std::chrono::steady_clock::now();
     pc->t_optlist_ += std::chrono::duration_cast<std::chrono::duration<double>>(pc->t_end_ - pc->t_start_).count();
+
+    const auto& first = dataset->train_cameras_.front();
+    const int batch = gold_batch::batchSize(first->image_width_,first->image_height_);
+    if (batch && dataset->equirectangular_ && dataset->raster_mask_.defined() &&
+        pc->normalize_depth_gradient_ && !pc->apply_exposure_ && !pc->diagnose_depth_visibility_ &&
+        pc->depth_visibility_lidar_strength_==0 && pc->depth_visibility_dap_strength_==0 &&
+        pc->lambda_erank_==0 &&
+        !dataset->dap_dense_depth_supervision_ && !pc->daep_adaptive_.options.enabled &&
+        !daeo::tracking() && ckf::mode()=="off") {
+        if (!pc->batch_trainer_) pc->batch_trainer_=std::make_shared<gold_batch::Trainer>();
+        const int probeInterval=int(lidar_free_space::option("GOLD_PROBE_INTERVAL",0));
+        const gold_batch::Options settings{pc->sh_degree_,batch,pc->white_background_,
+            pc->latitude_weighting_,float(pc->lambda_dssim_),
+            pc->optimize_depth_ ? float(pc->lambda_depth_) : 0.f,
+            gold_realtime::enabled() ? gold_realtime::clock().deadline : 0,
+            probeInterval>0 && (train_camera_num+1)%probeInterval==0,
+            int(lidar_free_space::option("GOLD_PROBE_MIN_VIEWS",1)),
+            lidar_free_space::option("GOLD_OPACITY_ENTROPY",0),
+            lidar_free_space::option("GOLD_COARSE_FRACTION",0),
+            int(pc->before_last_insertion_)};
+        auto stats=pc->batch_trainer_->train(*pc->sparse_optimizer_,settings,gold_batch::Phase::Joint,
+            dataset->raster_mask_,opt_list,[&](int idx){
+                const auto& c=dataset->train_cameras_.at(idx);
+                return gold_batch::Input{c->original_image_,c->original_depth_,c->world_view_transform_};
+            });
+        if (stats.cancelled) return 0;
+        pc->optimization_view_counts_.resize(train_camera_num,0);
+        for (int idx:opt_list) ++pc->optimization_view_counts_[idx];
+        if (const char* dir=std::getenv("COST_OUTPUT")) {
+            const std::string path=std::string(dir)+"/batches.csv";
+            const bool header=!fs::exists(path);
+            std::ofstream out(path,std::ios::app);
+            if (header) out<<"keyframes,gaussians,views,batch,updates,retries,workspace_bytes\n";
+            out<<train_camera_num<<','<<pc->xyz_.size(0)<<','<<opt_list.size()<<','<<batch
+               <<','<<stats.updates<<','<<stats.retries<<','<<stats.bytes<<'\n';
+        }
+        return double(stats.visible)/std::max(1,stats.updates);
+    }
 
     pc->t_start_ = std::chrono::steady_clock::now();
     torch::Tensor bg;
@@ -2043,7 +2062,7 @@ void evaluateVisualQuality(const std::shared_ptr<Dataset>& dataset,
         for (const auto& train_camera : dataset->train_cameras_)
         {
             saveVisibilityDiagnosis(train_camera, pc, bg, diagnosis_dir_path, "final");
-            auto render_pkg = render(train_camera, pc, bg, pc->apply_exposure_);
+            auto render_pkg = render(train_camera, pc, bg, pc->apply_exposure_, false, 1.f, false);
             auto rendered_image = std::get<0>(render_pkg).clamp(0, 1);
             auto rendered_depth = std::get<1>(render_pkg);
             saveDepthDiagnosis(train_camera, rendered_depth, diagnosis_dir_path, "train",
@@ -2088,14 +2107,14 @@ void evaluateVisualQuality(const std::shared_ptr<Dataset>& dataset,
 
             int H = rendered_image.size(1), W = rendered_image.size(2);
 
-            torch::Tensor a_cpu = metric_rendered.to(torch::kCPU).permute({1, 2, 0}).contiguous();
+            torch::Tensor a_cpu = rendered_image.to(torch::kCPU).permute({1, 2, 0}).contiguous();
             a_cpu = a_cpu.mul(255).clamp(0, 255).to(torch::kU8);
             cv::Mat a_img(H, W, CV_8UC3, a_cpu.data_ptr<uint8_t>());
             cv::cvtColor(a_img, a_img, cv::COLOR_RGB2BGR);
             cv::imwrite(render_dir_path + "/" + train_camera->image_name_, a_img);
-            saveDisplayRender(train_camera, pc, render_dir_path);
+            saveDisplayRender(train_camera, a_img, render_dir_path);
 
-            torch::Tensor b_cpu = metric_gt.to(torch::kCPU).permute({1, 2, 0}).contiguous();
+            torch::Tensor b_cpu = gt_image.to(torch::kCPU).permute({1, 2, 0}).contiguous();
             b_cpu = b_cpu.mul(255).clamp(0, 255).to(torch::kU8);
             cv::Mat b_img(H, W, CV_8UC3, b_cpu.data_ptr<uint8_t>());
             cv::cvtColor(b_img, b_img, cv::COLOR_RGB2BGR);
@@ -2112,9 +2131,7 @@ void evaluateVisualQuality(const std::shared_ptr<Dataset>& dataset,
                 cv::imwrite(rgb_dir + "/" + name + "_gt.png", b_img);
             }
 
-            auto output_depth = use_metric_mask
-                ? rendered_depth.masked_fill(~metric_mask, 0.0f)
-                : rendered_depth;
+            auto output_depth = rendered_depth;
             torch::Tensor depth_map_normalized = (output_depth - output_depth.min()) /
                                                      (output_depth.max() - output_depth.min()) * 255;
             torch::Tensor c_cpu = depth_map_normalized.to(torch::kCPU);
@@ -2141,7 +2158,7 @@ void evaluateVisualQuality(const std::shared_ptr<Dataset>& dataset,
         for (const auto& test_camera : dataset->test_cameras_)
         {
             test_camera->reloadObservations();
-            auto render_pkg = render(test_camera, pc, bg, pc->apply_exposure_);
+            auto render_pkg = render(test_camera, pc, bg, pc->apply_exposure_, false, 1.f, false);
             auto rendered_image = std::get<0>(render_pkg).clamp(0, 1);
             auto rendered_depth = std::get<1>(render_pkg);
             saveDepthDiagnosis(test_camera, rendered_depth, diagnosis_dir_path, "test",
@@ -2186,22 +2203,20 @@ void evaluateVisualQuality(const std::shared_ptr<Dataset>& dataset,
 
             int H = rendered_image.size(1), W = rendered_image.size(2);
 
-            torch::Tensor a_cpu = metric_rendered.to(torch::kCPU).permute({1, 2, 0}).contiguous();
+            torch::Tensor a_cpu = rendered_image.to(torch::kCPU).permute({1, 2, 0}).contiguous();
             a_cpu = a_cpu.mul(255).clamp(0, 255).to(torch::kU8);
             cv::Mat a_img(H, W, CV_8UC3, a_cpu.data_ptr<uint8_t>());
             cv::cvtColor(a_img, a_img, cv::COLOR_RGB2BGR);
             cv::imwrite(render_dir_path + "/" + test_camera->image_name_, a_img);
-            saveDisplayRender(test_camera, pc, render_dir_path);
+            saveDisplayRender(test_camera, a_img, render_dir_path);
 
-            torch::Tensor b_cpu = metric_gt.to(torch::kCPU).permute({1, 2, 0}).contiguous();
+            torch::Tensor b_cpu = gt_image.to(torch::kCPU).permute({1, 2, 0}).contiguous();
             b_cpu = b_cpu.mul(255).clamp(0, 255).to(torch::kU8);
             cv::Mat b_img(H, W, CV_8UC3, b_cpu.data_ptr<uint8_t>());
             cv::cvtColor(b_img, b_img, cv::COLOR_RGB2BGR);
             cv::imwrite(gt_dir_path + "/" + test_camera->image_name_, b_img);
 
-            auto output_depth = use_metric_mask
-                ? rendered_depth.masked_fill(~metric_mask, 0.0f)
-                : rendered_depth;
+            auto output_depth = rendered_depth;
             torch::Tensor depth_map_normalized = (output_depth - output_depth.min()) /
                                                      (output_depth.max() - output_depth.min()) * 255;
             torch::Tensor c_cpu = depth_map_normalized.to(torch::kCPU);

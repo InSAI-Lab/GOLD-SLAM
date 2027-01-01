@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "project_policy": "File-level grants apply to GOLD-SLAM contributions. Third-party components retain their original terms.",
   "independent_files": [
     {
       "path": "src/frontend/include/blind_direct.h",
@@ -107,6 +108,11 @@
       "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
     },
     {
+      "path": "tools/export_source.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
+    },
+    {
       "path": "tools/gold",
       "license": "GPL-3.0-or-later",
       "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
@@ -142,9 +148,14 @@
       "scope": "Independently authored GOLD-SLAM implementation/support; dependencies retain their own terms."
     },
     {
+      "path": "tools/check_licenses.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM release tooling."
+    },
+    {
       "path": "tests/test_licenses.py",
       "license": "GPL-3.0-or-later",
-      "scope": "GOLD-SLAM license notice tests."
+      "scope": "GOLD-SLAM release tooling."
     },
     {
       "path": "python/gold_slam/output.py",
@@ -190,6 +201,76 @@
       "path": "tests/test_pipeline.py",
       "license": "GPL-3.0-or-later",
       "scope": "GOLD-SLAM one-way acknowledged observation pipeline and verification."
+    },
+    {
+      "path": "src/mapping/src/batched/trainer.cpp",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "src/mapping/src/batched/probes.cuh",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "src/mapping/src/batched/loss.cuh",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "src/mapping/src/batched/kernels.h",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "src/mapping/src/batched/density.h",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "src/mapping/src/batched/trainer.h",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "src/mapping/src/batched/selection.cu",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "src/mapping/src/batched/train.cu",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "depth_estimation/normalize.cu",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "tests/batched_mapping_test.cpp",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "tests/test_mapping_cost.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "tests/test_density_stats.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "tests/check_dap_inference.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
+    },
+    {
+      "path": "tools/blend_stats.py",
+      "license": "GPL-3.0-or-later",
+      "scope": "GOLD-SLAM v2 additions only. Upstream terms remain in effect."
     }
   ],
   "restored_notices": [
@@ -216,9 +297,27 @@
       "sha256": "cd5c95b3cfff3acc1bd412420c770f88809331c3db6872df11a970147aa8e81f",
       "source_url": "https://github.com/graphdeco-inria/diff-gaussian-rasterization/blob/59f5f77e3ddbac3ed9db93ec2cfe99ed6c5d121d/LICENSE.md",
       "upstream_blob": "c869e695fa63bfde6f887d63a24a2a71f03480ac"
+    },
+    {
+      "path": "third_party/instantgs/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source_url": "https://github.com/jonggul2/InstantGS/blob/e2a14b9df502f1dc5222d28f2b1e26707de389a2/LICENSE"
+    },
+    {
+      "path": "third_party/instantgs/CITATION.cff",
+      "sha256": "5bfca1084f649113be0dde329b49296eb69a4d343d44697f0713c8932e11fd5d",
+      "source_url": "https://github.com/jonggul2/InstantGS/blob/e2a14b9df502f1dc5222d28f2b1e26707de389a2/CITATION.cff"
     }
   ],
   "components": [
+    {
+      "id": "instantgs",
+      "path": "third_party/instantgs",
+      "upstream": "https://github.com/jonggul2/InstantGS",
+      "revision": "e2a14b9df502f1dc5222d28f2b1e26707de389a2",
+      "declared_license": "Apache-2.0",
+      "license_file": "third_party/instantgs/LICENSE"
+    },
     {
       "id": "fast_livo2",
       "path": "src/frontend",
@@ -240,7 +339,8 @@
       "path": "third_party/rpg_vikit",
       "upstream": "https://github.com/xuankuzcr/rpg_vikit",
       "revision": "6c886c8e5d83997806e00294826d528cea3581dd",
-      "declared_license": "GPLv3 package metadata; dvo robust_cost explicitly GPL-3.0-or-later; Python package has separate notices"
+      "declared_license": "GPLv3 package metadata; dvo robust_cost explicitly GPL-3.0-or-later; Python package has separate notices",
+      "evidence": "All 61 retained upstream files are byte-identical; no standalone license exists in this upstream tree."
     },
     {
       "id": "fused_ssim",
@@ -249,8 +349,7 @@
       "revision": "35ff3b8e72b357029d3709a71d40cc8df9128c46",
       "declared_license": "MIT",
       "license_file": "src/mapping/src/fused-ssim/LICENSE",
-      "author": "Rahul Goel",
-      "modifications": "Gaussian-LIC renames multiply_shared_mem to multiply_shared_mem2 in ssim.cu."
+      "evidence": "ssim.h byte-identical; ssim.cu differs only by multiply_shared_mem -> multiply_shared_mem2, inherited from Gaussian-LIC."
     },
     {
       "id": "lpips_pytorch",
@@ -259,8 +358,7 @@
       "revision": "016e0ae19ceff83450590738948941a7eb9b95b7",
       "declared_license": "BSD-2-Clause",
       "license_file": "src/mapping/src/lpips/lpipsPyTorch/LICENSE",
-      "author": "Sou Uchida",
-      "modifications": "Gaussian-LIC adapts device placement and torchvision calls in networks.py."
+      "evidence": "Three Python files byte-identical; networks.py has inherited device placement and torchvision API adaptations."
     },
     {
       "id": "perceptual_similarity",
@@ -274,12 +372,12 @@
       "path": "src/mapping/src/rasterizer and src/mapping/src/simple-knn",
       "upstream": "https://github.com/graphdeco-inria/diff-gaussian-rasterization",
       "revision": "59f5f77e3ddbac3ed9db93ec2cfe99ed6c5d121d",
-      "declared_license": "Gaussian-Splatting license for non-commercial research and evaluation where indicated by the source notices",
+      "declared_license": "Gaussian-Splatting research/non-commercial license; exact simple-knn license lineage remains unverified",
       "license_file": "LICENSES/Graphdeco-Gaussian-Splatting.txt"
     },
     {
       "id": "dap",
-      "path": "depth_estimation/DAP",
+      "path": "depth_estimation/DAP (downloaded, excluded from export)",
       "upstream": "https://github.com/Insta360-Research-Team/DAP",
       "revision": "595492dba4eabf741aaa549f87c767facb82275b",
       "declared_license": "CC-BY-NC-4.0 source and weights repository notices",
@@ -301,5 +399,26 @@
       "declared_license": "Public-domain dedication with fallback permission in the file; retained unchanged",
       "license_file": "LICENSES/tinyply.txt"
     }
-  ]
+  ],
+  "unresolved": [
+    {
+      "id": "frontend_vikit",
+      "status": "unresolved",
+      "summary": "FAST-LIVO2 GPLv2 links vikit_common, whose metadata and compiled robust_cost implementation use GPLv3.",
+      "resolution": "Confirm compatible terms for linking or replace the dependency."
+    },
+    {
+      "id": "renderer_graphdeco",
+      "status": "unresolved",
+      "summary": "GPLv3 mapper statically links and includes Graphdeco-derived non-commercial code; lineage may extend beyond the explicitly marked helpers.",
+      "resolution": "Confirm permission for combined redistribution or replace the renderer and KNN components."
+    },
+    {
+      "id": "embedded_dap",
+      "status": "unresolved",
+      "summary": "GPL mapper loads CC-BY-NC DAP in-process; the weights repository also carries a CC-BY-NC-4.0 license, not a commercial grant.",
+      "resolution": "Confirm the terms for integrated use and redistribution of both code and weights."
+    }
+  ],
+  "source_dependencies": "config/sources.json"
 }
