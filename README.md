@@ -18,6 +18,10 @@ Compared with the [v1 paper implementation](https://github.com/InSAI-Lab/GOLD-SL
 
 ![Parallel tracking, mapping and depth estimation](docs/assets/timeline.png)
 
+## Paper video (v1)
+
+https://github.com/user-attachments/assets/066ef3c1-db08-4e02-b15a-578a183a9527
+
 ## Reconstruction demos
 
 <p align="center"><strong>WHOLE · outdoor_03</strong><br>
