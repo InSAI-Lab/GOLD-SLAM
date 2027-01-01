@@ -1,6 +1,6 @@
 <div align="center">
 
-# GOLD-SLAM v2
+# GOLD-SLAM
 
 **Gaussian-splatting Omnidirectional LiDAR-Depth SLAM**
 
@@ -12,47 +12,51 @@
 
 </div>
 
-GOLD-SLAM builds 3D Gaussian maps from panoramic images, LiDAR and IMU data.
+GOLD-SLAM combines panoramic images, LiDAR, and IMU measurements to estimate camera poses and reconstruct scenes with 3D Gaussians. The frontend tracks visual features beyond the LiDAR field of view. The mapper uses measured depth to guide Gaussian insertion and pruning.
 
-Compared with the [v1 paper implementation](https://github.com/InSAI-Lab/GOLD-SLAM/tree/v1), **v2** delivers **2.18× the full-system throughput** on [three matched clips](docs/runtime.md#paired-streaming-profiles) and **4.12× the online mapping throughput** across [37 sequences](docs/runtime.md#mapping-speed-and-quality).
+<a name="paper-video-v1"></a>
 
-![Parallel tracking, mapping and depth estimation](docs/assets/timeline.png)
-
-## Paper video (v1)
+## Video
 
 https://github.com/user-attachments/assets/066ef3c1-db08-4e02-b15a-578a183a9527
 
 ## Reconstruction demos
 
 <p align="center"><strong>WHOLE · outdoor_03</strong><br>
-<img src="docs/assets/showcase/outdoor_03.webp" width="640" alt="GOLD-SLAM v2 reconstruction of WHOLE · outdoor_03"></p>
+<img src="docs/assets/showcase/outdoor_03.webp" width="640" alt="GOLD-SLAM reconstruction of WHOLE · outdoor_03"></p>
 
 <p align="center"><strong>Oxford Spires · ChristChurch03</strong><br>
-<img src="docs/assets/showcase/christchurch03.webp" width="640" alt="GOLD-SLAM v2 reconstruction of Oxford Spires · ChristChurch03"></p>
+<img src="docs/assets/showcase/christchurch03.webp" width="640" alt="GOLD-SLAM reconstruction of Oxford Spires · ChristChurch03"></p>
 
 <p align="center"><strong>WHOLE · motion_blur_03</strong><br>
-<img src="docs/assets/showcase/motion_blur_03.webp" width="640" alt="GOLD-SLAM v2 reconstruction of WHOLE · motion_blur_03"></p>
+<img src="docs/assets/showcase/motion_blur_03.webp" width="640" alt="GOLD-SLAM reconstruction of WHOLE · motion_blur_03"></p>
 
 <details>
 <summary><strong>WHOLE · night_03</strong></summary>
 
-<p align="center"><img src="docs/assets/showcase/night_03.webp" width="640" alt="GOLD-SLAM v2 reconstruction of WHOLE · night_03"></p>
+<p align="center"><img src="docs/assets/showcase/night_03.webp" width="640" alt="GOLD-SLAM reconstruction of WHOLE · night_03"></p>
 
 </details>
 
 <details>
 <summary><strong>WHOLE · indoor_02</strong></summary>
 
-<p align="center"><img src="docs/assets/showcase/indoor_02.webp" width="640" alt="GOLD-SLAM v2 reconstruction of WHOLE · indoor_02"></p>
+<p align="center"><img src="docs/assets/showcase/indoor_02.webp" width="640" alt="GOLD-SLAM reconstruction of WHOLE · indoor_02"></p>
 
 </details>
 
 <details>
 <summary><strong>HILTI-Oxford · Exp21</strong></summary>
 
-<p align="center"><img src="docs/assets/showcase/exp21.webp" width="640" alt="GOLD-SLAM v2 reconstruction of HILTI-Oxford · Exp21"></p>
+<p align="center"><img src="docs/assets/showcase/exp21.webp" width="640" alt="GOLD-SLAM reconstruction of HILTI-Oxford · Exp21"></p>
 
 </details>
+
+## Performance
+
+![Parallel tracking, mapping and depth estimation](docs/assets/timeline.png)
+
+[Processing speed and reconstruction quality on 37 sequences](docs/runtime.md)
 
 ## Installation
 
@@ -67,7 +71,7 @@ docker compose up -d
 docker compose exec dev bash
 ```
 
-Build GOLD-SLAM v2 inside the container.
+Build GOLD-SLAM inside the container.
 
 ```bash
 python3 tools/prepare_sources.py
@@ -77,7 +81,7 @@ tools/gold build
 
 ## Reproduce
 
-Follow the [WHOLE](docs/datasets.md#run-motion_blur_03) or [HILTI-Oxford](docs/datasets.md#download-exp14) example to download the data and run GOLD-SLAM v2.
+Follow the [WHOLE](docs/datasets.md#run-motion_blur_03) or [HILTI-Oxford](docs/datasets.md#download-exp14) example to download the data and run GOLD-SLAM.
 
 ## Configuration
 
