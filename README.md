@@ -81,7 +81,37 @@ tools/gold build
 
 ## Reproduce
 
-Follow the [WHOLE](docs/datasets.md#run-motion_blur_03) or [HILTI-Oxford](docs/datasets.md#download-exp14) example to download the data and run GOLD-SLAM.
+Run either example from the repository root inside the container.
+
+### WHOLE · motion_blur_03
+
+```bash
+mkdir -p data/WHOLE/motion_blur_03
+curl --fail --location --retry 5 --continue-at - \
+  https://huggingface.co/datasets/InSAI-Lab/WHOLE/resolve/main/motion_blur_03/sensors.bag \
+  --output data/WHOLE/motion_blur_03/sensors.bag
+printf '%s\n' '1067be0494f970c0a1582cbd8b8fc0e4ccb06bd42baa7b494339a17e88de88d7  data/WHOLE/motion_blur_03/sensors.bag' \
+  | sha256sum --check --strict
+
+tools/gold doctor --config config/examples/whole_motion_blur_03.yaml
+tools/gold run --config config/examples/whole_motion_blur_03.yaml
+```
+
+### HILTI-Oxford 2022 · Exp14
+
+First [download the sensor bag, calibration files, and ground truth](docs/datasets.md#download-exp14).
+
+```bash
+python scripts/prepare_hilti.py \
+  --source-bag data/raw/exp14/exp14_basement_2.bag \
+  --calibration-dir data/raw/exp14/calibration \
+  --ground-truth data/raw/exp14/exp14_basement_2_imu.txt \
+  --output-dir data_prepared/exp14
+tools/gold doctor --config data_prepared/exp14/run.yaml
+tools/gold run --config data_prepared/exp14/run.yaml
+```
+
+Find `model/gaussians.ply` and `trajectory.txt` in `output/motion_blur_03/` for WHOLE or `output/exp14_run/` for Exp14.
 
 ## Configuration
 
